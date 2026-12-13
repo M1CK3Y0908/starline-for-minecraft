@@ -3,10 +3,11 @@
     Builds the Starline client DLL and the standalone injector on Windows.
 
     Usage:
-        .\build.ps1              build client + injector, copy Starline.exe to dist\
+        .\build.ps1              build client + injector + local injector
         .\build.ps1 -Clean       remove the build directories first
         .\build.ps1 -Client      client DLL only
-        .\build.ps1 -Injector    injector only (no client DLL needed)
+        .\build.ps1 -Injector    GUI injector only (no client DLL needed)
+        .\build.ps1 -Local       local injector only (no client DLL needed)
         .\build.ps1 -Jobs 8      parallelism (default: all cores)
 
     Client DLL toolchain (only needed for -Client):
@@ -22,6 +23,7 @@ param(
     [switch]$Clean,
     [switch]$Client,
     [switch]$Injector,
+    [switch]$Local,
     [int]$Jobs = 0
 )
 
@@ -125,8 +127,10 @@ if ($Clean) {
     }
 }
 
-$doClient   = -not $Injector -or $Client
-$doInjector = -not $Client   -or $Injector
+$anyTarget  = $Client -or $Injector -or $Local
+$doClient   = $Client   -or (-not $anyTarget)
+$doInjector = $Injector -or (-not $anyTarget)
+$doLocal    = $Local    -or (-not $anyTarget)
 
 # ---------------------------------------------------------------------------
 if ($doClient) {
@@ -205,11 +209,29 @@ if ($doInjector) {
 }
 
 # ---------------------------------------------------------------------------
+if ($doLocal) {
+    Write-Step 'Building the local injector'
+
+    $bat = Join-Path $Root 'injector_local\build_local.bat'
+    & cmd.exe /c "`"$bat`""
+    if ($LASTEXITCODE -ne 0) { Write-Bad 'local injector build failed'; exit $LASTEXITCODE }
+
+    $out = Join-Path $Dist 'StarlineLocal.exe'
+    if (Test-Path -LiteralPath $out) {
+        Write-Ok ("StarlineLocal.exe  {0:N0} bytes" -f (Get-Item -LiteralPath $out).Length)
+    }
+}
+
+# ---------------------------------------------------------------------------
 Write-Step 'Done'
 
 $exe = Join-Path $Dist 'Starline.exe'
 if (Test-Path -LiteralPath $exe) {
     Write-Ok ("dist\Starline.exe  " + (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash)
+}
+$localExe = Join-Path $Dist 'StarlineLocal.exe'
+if (Test-Path -LiteralPath $localExe) {
+    Write-Ok ("dist\StarlineLocal.exe  " + (Get-FileHash -LiteralPath $localExe -Algorithm SHA256).Hash)
 }
 $dll = Join-Path $BuildClient 'StarlineNative.dll'
 if (Test-Path -LiteralPath $dll) {

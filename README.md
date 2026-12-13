@@ -83,10 +83,11 @@ Output:
 `Starline.exe` to `dist\`:
 
 ```powershell
-.\build.ps1                 # client + injector
+.\build.ps1                 # client + injector + local injector
 .\build.ps1 -Clean          # wipe build\ first
 .\build.ps1 -Client         # DLL only
 .\build.ps1 -Injector       # injector only (no DLL needed)
+.\build.ps1 -Local          # local injector only (no DLL needed)
 .\build.ps1 -Jobs 8         # limit parallelism
 ```
 
@@ -112,6 +113,20 @@ Starline.exe --list     # list Java processes
 Starline.exe --help     # all options
 ```
 
+### Local injector (no account, no network)
+
+`StarlineLocal.exe` keeps only the injection step. It looks for
+`StarlineNative.dll` next to itself and in the current directory, then loads it
+into the running game with `CreateRemoteThread(LoadLibraryW)`:
+
+```powershell
+StarlineLocal.exe              # pick the DLL and the game automatically
+StarlineLocal.exe --list       # list Java / Minecraft processes
+StarlineLocal.exe --pid 1234   # choose the target
+StarlineLocal.exe --dll x.dll  # choose the DLL
+StarlineLocal.exe --dry-run    # show the choices, inject nothing
+```
+
 ---
 
 ## Project layout
@@ -123,6 +138,7 @@ src/platform/       Windows layer, GL loader, NanoVG integration
 src/data/           data tables (fonts, strings, descriptors) - required to link
 include/starline/   public headers
 injector_imgui/     standalone ImGui + DX11 injector (current; builds dist\Starline.exe)
+injector_local/     local injector: injection only, finds the DLL next to itself
 injector/           legacy Qt 6 injector
 injector_slint/     legacy Rust + Slint injector
 injector_win32/     legacy plain Win32 injector

@@ -32,6 +32,7 @@ merging unrelated histories.
 
 - Client DLL: `./build.ps1 -Client` -> `build/cmake/StarlineNative.dll`
 - Injector:   `./build.ps1 -Injector` -> `dist/Starline.exe`
+- Local injector: `./build.ps1 -Local` -> `dist/StarlineLocal.exe`
 - Both:       `./build.ps1`
 
 Toolchain: llvm-mingw (`clang++`; `build.ps1` creates the `clang-cl` /
