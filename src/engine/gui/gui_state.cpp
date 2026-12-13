@@ -795,6 +795,26 @@ extern "C" void draw_gui_frame(GuiState *gui, GWin *window, void *mgr, void *pro
     g_ins.win_x = ins_clampf(g_ins.win_x, 4.0f, max_x);
     g_ins.win_y = ins_clampf(g_ins.win_y, 4.0f, max_y);
 
+    // Window header drag handling (outside tab strip)
+    if (g_ins.dragging) {
+        if (gui->click_capture == 0) {
+            g_ins.dragging = false;
+        } else {
+            g_ins.win_x = ins_clampf(ins_floorf(m.x - g_ins.drag_ox), 4.0f, max_x);
+            g_ins.win_y = ins_clampf(ins_floorf(m.y - g_ins.drag_oy), 4.0f, max_y);
+        }
+    } else if (!popup_is_open(gui) && !g_ins.combo_open && gui->input_mode == 0 &&
+               gui->click_capture == 1 && gui->click_consumed == 0) {
+        float drag_w = ins_maxf(60.0f, g_ins_tab_strip_left - g_ins.win_x);
+        InsRect drag_r = {g_ins.win_x, g_ins.win_y, drag_w, 28.0f};
+        if (ins_pt_in(m.x, m.y, drag_r)) {
+            g_ins.dragging = true;
+            g_ins.drag_ox = m.x - g_ins.win_x;
+            g_ins.drag_oy = m.y - g_ins.win_y;
+            gui->click_consumed = 1;
+        }
+    }
+
     // Block background hits while a floating ComboBox dropdown, IRC popup, or Visual micro-popover is open
     g_ins.combo_blocking = g_ins.combo_open || ins_irc_any_popup_open() || gui_preview_popover_blocking();
 
@@ -885,25 +905,6 @@ extern "C" void draw_gui_frame(GuiState *gui, GWin *window, void *mgr, void *pro
     draw_tab_bar(gui, (WT3 *)window, dt);
     ins_accent_line(nvg, g_ins.win_x + 6.0f, g_ins.win_y + 28.0f, g_ins.win_w - 12.0f, 1.0f, 0.95f);
 
-    // Window header drag handling (outside tab strip)
-    if (g_ins.dragging) {
-        if (gui->click_capture == 0) {
-            g_ins.dragging = false;
-        } else {
-            g_ins.win_x = ins_clampf(ins_floorf(m.x - g_ins.drag_ox), 4.0f, max_x);
-            g_ins.win_y = ins_clampf(ins_floorf(m.y - g_ins.drag_oy), 4.0f, max_y);
-        }
-    } else if (!popup_is_open(gui) && !g_ins.combo_open && gui->input_mode == 0 &&
-               gui->click_capture == 1 && gui->click_consumed == 0) {
-        float drag_w = ins_maxf(60.0f, g_ins_tab_strip_left - g_ins.win_x);
-        InsRect drag_r = {g_ins.win_x, g_ins.win_y, drag_w, 28.0f};
-        if (ins_pt_in(m.x, m.y, drag_r)) {
-            g_ins.dragging = true;
-            g_ins.drag_ox = m.x - g_ins.win_x;
-            g_ins.drag_oy = m.y - g_ins.win_y;
-            gui->click_consumed = 1;
-        }
-    }
 
     // Active tab page content + smooth tab transition animation
     unsigned long long cat = gui->selected_tab;
