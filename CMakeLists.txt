@@ -39,12 +39,17 @@ set(NANOVG_SRC ${CMAKE_SOURCE_DIR}/third_party/nanovg/src/nanovg.c ${CMAKE_SOURC
 
 # ---- the original's data, assembled (GNU syntax) ----
 find_program(STARLINE_CLANG clang REQUIRED)
+set(FONT_TTF ${CMAKE_SOURCE_DIR}/assets/fonts/GeistMono-Regular.ttf ${CMAKE_SOURCE_DIR}/assets/fonts/GeistMono-Bold.ttf)
 set(DATA_OBJ)
-foreach(part rdata data iat)
+foreach(part rdata data iat fonts)
     set(obj ${CMAKE_BINARY_DIR}/data_${part}.obj)
+    set(deps ${CMAKE_SOURCE_DIR}/src/data/${part}.s)
+    if(part STREQUAL "fonts")
+        list(APPEND deps ${FONT_TTF})
+    endif()
     add_custom_command(OUTPUT ${obj}
-        COMMAND ${STARLINE_CLANG} --target=x86_64-pc-windows-msvc -c ${CMAKE_SOURCE_DIR}/src/data/${part}.s -o ${obj}
-        DEPENDS ${CMAKE_SOURCE_DIR}/src/data/${part}.s VERBATIM)
+        COMMAND ${STARLINE_CLANG} --target=x86_64-pc-windows-msvc -I${CMAKE_SOURCE_DIR} -c ${CMAKE_SOURCE_DIR}/src/data/${part}.s -o ${obj}
+        DEPENDS ${deps} VERBATIM)
     list(APPEND DATA_OBJ ${obj})
 endforeach()
 

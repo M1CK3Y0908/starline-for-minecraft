@@ -42,7 +42,10 @@ struct GuiWindow { void *ig; double t; int w, h; float sw, sh, scale; int paddin
                    int font[2]; int tex; float tw, th; };       // +0x48 texture, +0x4c/+0x50 atlas size
 extern "C" GuiWindow *frame_render_target;
 extern "C" char gui_state_block[];                                   // GUI state (gui_state_block in src/data, logic/visual/gui.cpp)
-extern "C" const unsigned char hooks_embedded_truetype_inter_medium_inter[], hooks_embedded_truetype_inter_medium_inter_second[];   // embedded TrueType: Inter Medium, Inter Bold
+extern "C" const unsigned char starline_font_geist_mono_regular[], starline_font_geist_mono_regular_end[];
+extern "C" const unsigned char starline_font_geist_mono_bold[], starline_font_geist_mono_bold_end[];
+// Embedded TrueType: Geist Mono Regular / Bold (src/data/fonts.s, assets/fonts/)
+static int font_byte_size(const unsigned char *begin, const unsigned char *end) { return (int)(end - begin); }
 extern "C" const unsigned char hooks_64x64_gui_icon_atlas[];                   // 64x64 GUI icon atlas (PNG, 5129 bytes)
 extern "C" int nvgCreateImageMem(void *ctx, int imageFlags, unsigned char *data, int ndata);
 extern "C" void nvg_delete_image(void *nvg, int image);
@@ -119,8 +122,10 @@ static int gui_init() {
         libc_free(w);
         return 1;                                  // retry next frame
     }
-    if (find_glfw_entrypoint((void **)w, 0, "Inter Medium", hooks_embedded_truetype_inter_medium_inter, 694511) ||
-        find_glfw_entrypoint((void **)w, 1, "Inter Bold", hooks_embedded_truetype_inter_medium_inter_second, 715203)) {
+    if (find_glfw_entrypoint((void **)w, 0, "Geist Mono", starline_font_geist_mono_regular,
+                             font_byte_size(starline_font_geist_mono_regular, starline_font_geist_mono_regular_end)) ||
+        find_glfw_entrypoint((void **)w, 1, "Geist Mono Bold", starline_font_geist_mono_bold,
+                             font_byte_size(starline_font_geist_mono_bold, starline_font_geist_mono_bold_end))) {
         starline_logf("GUI setup failed (font load)");
         libc_free(w);                              // the NanoVG context has no safe delete entry point here
         return 2;                                  // permanent failure: do not leak a new context every frame

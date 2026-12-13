@@ -635,9 +635,9 @@ extern "C" void draw_gui_frame(GuiState *gui, GWin *window, void *mgr, void *pro
     gui->scroll_max = 0.0f;
     g_ins.active_scroll_y = 0.0f;
 
-    // Window dimensions (Insomnia proportions; wider when wide_layout is enabled, clamped to viewport)
-    float want_w = gui->wide_layout ? 660.0f : 548.0f;
-    float want_h = gui->wide_layout ? 452.0f : 424.0f;
+    // Window dimensions: fixed 850x600, clamped to the viewport
+    const float want_w = 850.0f;
+    const float want_h = 600.0f;
     g_ins.win_w = ins_minf(want_w, ins_maxf(400.0f, window->w - 16.0f));
     g_ins.win_h = ins_minf(want_h, ins_maxf(300.0f, window->h - 16.0f));
 

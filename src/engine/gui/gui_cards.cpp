@@ -52,16 +52,12 @@ FN(void, draw_module_description, (GuiState *gui, void *object, void *cbArg, voi
 
 struct WinA { void *ig; char padding_08[0x10]; float w, h; };
 
-// Smooth Insomnia fade-in & subtle backdrop dim
+// Smooth Insomnia fade-in (no backdrop dim: the game stays fully visible behind the menu)
 extern "C" void card_open_animation(WinA *window, float t) {
     float tc = ins_clampf(t, 0.0f, 1.0f);
     float alpha = 1.0f - libc_powf(1.0f - tc, 4.0f);
     void *nvg = window->ig;
     nvg_GlobalAlpha(nvg, alpha);
-    V4f dim = nvg_rgba_f(0.02f, 0.02f, 0.025f, 0.42f);
-    nvg_FillColor(nvg, &dim);
-    R16f r = make_rect(0.0f, 0.0f, window->w, window->h);
-    draw_rect_filled(window, &r);
 }
 
 // ---- Insomnia 2-column category page: left = module list groupbox, right = selected module settings groupbox ----
