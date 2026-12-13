@@ -11,5 +11,5 @@ hidden call, the strings and globals they use, their callers, and emulation trac
 * `hooks.cpp`  the `getMouseOver` native hook (`hook_get_mouse_over`), plus notes on `set_java_hooks` and the CRT DLL entry
 
 Windows APIs are named from their arguments and use; places marked "inferred" or "NOT RECOVERED" say so.
-They are compile-checked by `build.sh` (clang-cl, see include/slinky/win32.h) but excluded from the
+They are compile-checked by `build.sh` (clang-cl, see include/starline/win32.h) but excluded from the
 byte comparison, and the image's protected copies stay listed in build/stubbed.json.

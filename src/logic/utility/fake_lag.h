@@ -3,7 +3,7 @@
 // functions: gui fake_lag_gui, register fake_lag_register, status fake_lag_status
 // implementation: src/logic/utility/fake_lag.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 S(str_delay); // "Delay"
 S(str_conditions_in_fake_lag); // "Conditions"

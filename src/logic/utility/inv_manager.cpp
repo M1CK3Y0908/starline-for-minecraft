@@ -10,8 +10,8 @@
 //   inv_manager_score_item_stack  how good an item is for a slot
 //   inv_manager_tick              every tick: the next click
 //   inv_manager_plan_step         helper: find the best item for one hotbar slot
-#include "slinky/engine.h"
-#include "slinky/jids.h"
+#include "starline/engine.h"
+#include "starline/jids.h"
 
 // ---- settings ----
 extern "C" unsigned char inv_manager_try_paired_slot;   // "swap_sides": also try the other hand's / side's kind

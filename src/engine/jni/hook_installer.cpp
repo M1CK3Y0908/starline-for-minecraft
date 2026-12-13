@@ -1,12 +1,12 @@
 // 0x21000: class-hook installer (JVMTI) and the table of native hook bodies
-// Defines SlinkyHooks13 in the game's class loader, registers its natives and rewrites the nine hooked game classes
+// Defines StarlineHooks13 in the game's class loader, registers its natives and rewrites the nine hooked game classes
 // through the ClassFileLoadHook (class_file_load_hook, see classfile_hooks.cpp). The tables of what gets rewritten are data
 // (hook_tables.inc, generated from the image by tools/gen_hooks.py): the original assembled them on its stack.
-#include "slinky/engine.h"
-#include "slinky/jnienv.h"
-#include "slinky/jids.h"
+#include "starline/engine.h"
+#include "starline/jnienv.h"
+#include "starline/jids.h"
 FN(void *, libc_memcpy_alt, (void *dest, const void *src, unsigned long long n));
-extern "C" void slinky_logf(const char *fmt, ...);
+extern "C" void starline_logf(const char *fmt, ...);
 static inline const char *cs(const void *p) { return p ? (const char *)p : "?"; }
 extern "C" char hook_native_pointer_table[];
 // Copies the 23 native pointers to hook_native_pointer_table (the original installer read them back from there; this
@@ -14,7 +14,7 @@ extern "C" char hook_native_pointer_table[];
 extern "C" void *copies_23_native_pointers_data(const void *natives) { return libc_memcpy_alt(hook_native_pointer_table, natives, 0xb8); }
 
 // ---- run-time layouts shared with the ClassFileLoadHook code (classfile_hooks.cpp, classfile_patch_helpers.cpp) ----
-struct MHook { const char *name, *desc; unsigned short ref; };                       // a native of SlinkyHooks13; ref = its Methodref
+struct MHook { const char *name, *desc; unsigned short ref; };                       // a native of StarlineHooks13; ref = its Methodref
 struct HookEnt { const char *owner, *name, *desc; long long kind; unsigned short *ref; };   // instruction to replace
 struct MethodPat { const char *name, *desc; HookEnt *ents; unsigned long long n; };   // method to rewrite (-1, -1 = all)
 struct HookRec { jclass cls; MHook *natives; unsigned long long nnat; MethodPat *pats; unsigned long long npats; };
@@ -41,13 +41,13 @@ enum { JVMTI_ERROR_BASE = 12000 };   // client error code = 12000 + jvmtiError
 
 extern "C" unsigned char classfile_hooks_1_while_hooks_are_installed;   // 1 while the hooks are installed
 extern "C" unsigned char classfile_hooks_world_client_pending;           // WorldClient retransform still to do (Java 9+)
-extern "C" jobject classfile_hooks_global_ref_transformer_class;          // global ref of SlinkyHooks13
+extern "C" jobject classfile_hooks_global_ref_transformer_class;          // global ref of StarlineHooks13
 extern "C" int classfile_hooks_first_error;              // first error seen by the ClassFileLoadHook (sticky)
 extern "C" HookRec hooked_class_minecraft[9];       // the hooked classes, read by the ClassFileLoadHook
-extern "C" const char str_slinkyhooks13[];    // "SlinkyHooks13"
-extern "C" const char ptr_to_hook_installer_class_file_slinkyhooks13[];    // jvmtiCapabilities: can_retransform_classes
+extern "C" const char str_starlinehooks13[];    // "StarlineHooks13"
+extern "C" const char ptr_to_hook_installer_class_file_starlinehooks13[];    // jvmtiCapabilities: can_retransform_classes
 extern "C" const char ptr_to_class_file_load_hook[];    // jvmtiEventCallbacks (0x138 bytes): ClassFileLoadHook = class_file_load_hook
-extern "C" const jbyte hook_installer_class_file_slinkyhooks13[];   // class file of SlinkyHooks13
+extern "C" const jbyte hook_installer_class_file_starlinehooks13[];   // class file of StarlineHooks13
 extern "C" const int hook_installer_its_length;       // its length
 FN(int, define_class_with_natives, (JNIEnv *env, const char *name, jobject loader, const jbyte *buf, jsize len, const JNINativeMethod *methods, jint n,
                jclass *out));
@@ -107,10 +107,10 @@ static bool java9_or_newer(JNIEnv *env) {
 // Install the hooks: 0 or an error (JNI/loader errors as the client defines them, 12000 + jvmtiError)
 extern "C" int install_class_hooks(Jvm *jvm, JvmtiTable **jvmti) {
     if (!jvm || !jvm->ids) {
-        slinky_logf("classhooks: install called with bad jvm=%p ids=%p", jvm, jvm ? jvm->ids : 0);
+        starline_logf("classhooks: install called with bad jvm=%p ids=%p", jvm, jvm ? jvm->ids : 0);
         return 0x7d0;
     }
-    slinky_logf("classhooks: install jvm=%p ids=%p env=%p jvmti=%p installed=%d", jvm, jvm->ids, jvm->env, jvmti, (int)classfile_hooks_1_while_hooks_are_installed);
+    starline_logf("classhooks: install jvm=%p ids=%p env=%p jvmti=%p installed=%d", jvm, jvm->ids, jvm->env, jvmti, (int)classfile_hooks_1_while_hooks_are_installed);
     if (classfile_hooks_1_while_hooks_are_installed) return 0;
     JNIEnv *env = jvm->env;
     JIds *ids = jvm->ids;
@@ -122,12 +122,12 @@ extern "C" int install_class_hooks(Jvm *jvm, JvmtiTable **jvmti) {
     JNINativeMethod natives[23];
     for (int i = 0; i < 23; i++) natives[i] = JNINativeMethod{(char *)kNatives[i].name, (char *)kNatives[i].desc, kNatives[i].fn};
     jclass cls;
-    int err = define_class_with_natives(env, str_slinkyhooks13, (jobject)((char *)ids + 0x10 /* game loader + loadClass */), hook_installer_class_file_slinkyhooks13,
+    int err = define_class_with_natives(env, str_starlinehooks13, (jobject)((char *)ids + 0x10 /* game loader + loadClass */), hook_installer_class_file_starlinehooks13,
                       hook_installer_its_length, natives, 23, &cls);
     if (err) return err;
     classfile_hooks_global_ref_transformer_class = (*env)->NewGlobalRef(env, cls);
 
-    if ((err = JVMTI(jvmti, ADD_CAPABILITIES, AddCaps)(jvmti, ptr_to_hook_installer_class_file_slinkyhooks13))) return JVMTI_ERROR_BASE + err;
+    if ((err = JVMTI(jvmti, ADD_CAPABILITIES, AddCaps)(jvmti, ptr_to_hook_installer_class_file_starlinehooks13))) return JVMTI_ERROR_BASE + err;
     char callbacks[0x138];
     __builtin_memcpy(callbacks, ptr_to_class_file_load_hook, sizeof callbacks);
     if ((err = JVMTI(jvmti, SET_EVENT_CALLBACKS, SetCallbacks)(jvmti, callbacks, sizeof callbacks)))
@@ -135,13 +135,13 @@ extern "C" int install_class_hooks(Jvm *jvm, JvmtiTable **jvmti) {
     if ((err = JVMTI(jvmti, SET_EVENT_NOTIFICATION_MODE, SetEventMode)(jvmti, JVMTI_ENABLE, EV_CLASS_FILE_LOAD_HOOK, 0)))
         return JVMTI_ERROR_BASE + err;
 
-    slinky_logf("classhooks: variant=%d names=%d canRenderName=%s%s doRender=%s%s playerDoRender=%s%s",
+    starline_logf("classhooks: variant=%d names=%d canRenderName=%s%s doRender=%s%s playerDoRender=%s%s",
                 (int)ids->variant, (int)ids->names,
                 cs(ids->RendererLivingEntity_canRenderNameMethodName), cs(ids->RendererLivingEntity_canRenderNameMethodSignature),
                 cs(ids->RendererLivingEntity_doRenderMethodName), cs(ids->RendererLivingEntity_doRenderMethodSignature),
                 cs(ids->RenderArrow_doRenderMethodName), cs(ids->RenderArrow_doRenderMethodSignature));
     for (unsigned long long k = 0; k < g_nents; k++)
-        slinky_logf("ent[%llu] owner=%s kind=%d name=%p desc=%p", k, g_ents[k].owner, (int)g_ents[k].kind, (void *)g_ents[k].name, (void *)g_ents[k].desc);
+        starline_logf("ent[%llu] owner=%s kind=%d name=%p desc=%p", k, g_ents[k].owner, (int)g_ents[k].kind, (void *)g_ents[k].name, (void *)g_ents[k].desc);
     __atomic_exchange_n(&classfile_hooks_first_error, 0, __ATOMIC_SEQ_CST);
     // Retransform one class at a time: classes the game has not loaded yet make the
     // all-at-once call fail, and they will be patched later by the still-enabled
@@ -153,24 +153,24 @@ extern "C" int install_class_hooks(Jvm *jvm, JvmtiTable **jvmti) {
     // ClassFileLoadHook remains enabled for classes loaded later.
     const bool java9plus = java9_or_newer(env);
     if (java9plus)
-        slinky_logf("classhooks: Java 9+ detected; skipping WorldClient retransform");
+        starline_logf("classhooks: Java 9+ detected; skipping WorldClient retransform");
     for (int i = 0; i < 9; i++) {
         jclass one = hooked_class_minecraft[i].cls;
-        slinky_logf("classhooks: retransform[%d]=%p", i, one);
+        starline_logf("classhooks: retransform[%d]=%p", i, one);
         if (!one) continue;
         if (java9plus && i == 6) {
-            slinky_logf("classhooks: retransform[%d] skipped on Java 9+ (deferred)", i);
+            starline_logf("classhooks: retransform[%d] skipped on Java 9+ (deferred)", i);
             __atomic_store_n(&classfile_hooks_world_client_pending, 1, __ATOMIC_SEQ_CST);
             continue;
         }
         err = JVMTI(jvmti, RETRANSFORM_CLASSES, Retransform)(jvmti, 1, &one);
-        slinky_logf("classhooks: retransform[%d] err=%d first_error=%d", i, err, classfile_hooks_first_error);
+        starline_logf("classhooks: retransform[%d] err=%d first_error=%d", i, err, classfile_hooks_first_error);
         if (err) __sync_val_compare_and_swap(&classfile_hooks_first_error, 0, JVMTI_ERROR_BASE + err);
     }
     if (classfile_hooks_first_error) __atomic_store_n(&classfile_hooks_world_client_pending, 0, __ATOMIC_SEQ_CST);
     __atomic_exchange_n(&classfile_hooks_1_while_hooks_are_installed, 1, __ATOMIC_SEQ_CST);
     // Keep the ClassFileLoadHook enabled: classes that were not loaded yet (RenderPlayer,
     // WorldClient, ...) are only retransformed when the game loads them after joining a world.
-    slinky_logf("classhooks: installed, hook stays enabled, first_error=%d", classfile_hooks_first_error);
+    starline_logf("classhooks: installed, hook stays enabled, first_error=%d", classfile_hooks_first_error);
     return classfile_hooks_first_error;
 }

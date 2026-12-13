@@ -5,7 +5,7 @@
 // originally carried a second copy (load_module_states_from_text) that no code ever called and whose
 // module filter was the inverse of the live profiles.cpp load_module_states(); keeping it around only
 // invited a future caller to load the wrong half of the modules. Do not reintroduce it.
-#include "slinky/engine.h"
+#include "starline/engine.h"
 struct cJSON;
 FN(cJSON *, cjson_parse, (const char *text));                     // cJSON_Parse
 FN(cJSON *, cjson_get_object_item, (const cJSON *object, const char *name));  // cJSON_GetObjectItemCaseSensitive
@@ -14,7 +14,7 @@ FN(void, cjson_delete, (cJSON *object));                             // cJSON_De
 FN(void, cjson_free_string, (void *p));                              // cJSON_free
 struct Mod { char padding_00[0x18]; unsigned char flags; };
 struct Mods { Mod **data; unsigned long long count; };
-extern "C" const char str_profile_binds[], str_name[], str_bind[], str_slinky_in_profiles[], str_settings[];
+extern "C" const char str_profile_binds[], str_name[], str_bind[], str_starline_in_profiles[], str_settings[];
 
 FN(int, settings_path, (char **path));
 FN(int, settings_path_append, (char **path, const char *suffix));
@@ -26,7 +26,7 @@ extern "C" int save_settings(void *module_manager, void *profile_list) {
     char *path;
     int error_code = settings_path(&path);
     if (error_code) return error_code;
-    error_code = settings_path_append(&path, str_slinky_in_profiles);
+    error_code = settings_path_append(&path, str_starline_in_profiles);
     if (!error_code) error_code = settings_path_ensure(&path);
     if (!error_code) error_code = settings_path_append(&path, str_settings);
     if (!error_code) {
@@ -120,6 +120,7 @@ extern "C" int load_profile_name(const char *name, Mods *mods) {
             if (module->flags & 0x10) continue;
             apply_module_state(mods, (Mod *)module, 0);
             module->padding_20 = 0;
+            module->flags &= (unsigned char)~0x20u;
             if (!(module->flags & 2)) queue_module_toggle(mods, (Mod *)module, 0);
             if (module->register_settings) {
                 p = settings_saved_event;
@@ -133,7 +134,7 @@ extern "C" int load_profile_name(const char *name, Mods *mods) {
     }
     int error_code = settings_path(&path);
     if (error_code) return error_code;
-    if ((error_code = settings_path_append(&path, str_slinky_in_profiles)) != 0) goto clean;
+    if ((error_code = settings_path_append(&path, str_starline_in_profiles)) != 0) goto clean;
     if ((error_code = settings_path_ensure(&path)) != 0) goto clean;
     if ((error_code = settings_path_append(&path, str_profiles)) != 0) goto clean;
     if ((error_code = settings_path_ensure(&path)) != 0) goto clean;

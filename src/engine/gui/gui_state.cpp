@@ -1,10 +1,12 @@
-// 0x11000: GUI state helpers (drag state at +0x370, flags at +0x4c8..)
-#include "slinky/engine.h"
-#include "slinky/gui_state.h"
+// 0x11000: GUI state helpers + Insomnia ClickGUI window frame, tab bar, and config page.
+#include "starline/engine.h"
+#include "starline/gui_state.h"
+#include "starline/insomnia_ui.h"
+#include "starline/gui_preview.h"
+#include "starline/api.h"
+
 extern "C" __attribute__((noinline)) void mark_click_consumed(GuiState *gui) {
-    if (gui->click_capture == 1 && gui->click_consumed == 0) {  gui->click_consumed = 1; }
-
-
+    if (gui->click_capture == 1 && gui->click_consumed == 0) { gui->click_consumed = 1; }
     SHARED_EPILOG();
 }
 extern "C" void begin_drag(GuiState *gui, void *object, void *other_object) {
@@ -25,7 +27,6 @@ extern "C" void set_tab_animation(GuiState *gui, double t) {
     gui->card_open_progress_i = 0;
     gui->card_anim_start_time = t;
 }
-
 extern "C" bool dragged_item_is(GuiState *gui, void *item) {
     if ((gui->input_mode_u & ~1u) != 2) return false;
     return gui->edit_filter_arg == item;
@@ -42,18 +43,19 @@ struct R16b { long long a, b; };
 FN(bool, popup_is_open, (GuiState *gui));
 FN(unsigned char, popup_is_animating, (GuiState *gui));
 FN(bool, point_in_rect, (R16b r, unsigned long long mouse));
-// is the mouse over rect r (and no drag in progress)?
+
 extern "C" __attribute__((noinline)) bool mouse_over_rect_r(GuiState *gui, const R16b *r) {
     if (popup_is_open(gui) && !popup_is_animating(gui)) return false;
+    if (ins_combo_is_blocking()) return false;
     if (!point_in_rect(*r, *(unsigned long long *)&gui->mouse_scene)) return false;
     int st = gui->input_mode;
     return (st == 0) | (st == 3);
 }
-// clicked inside r this frame (consumes the click)
+
 extern "C" bool clicked_inside_r_frame(GuiState *gui, R16b r) {
     R16b c = r;
-
     if (popup_is_open(gui) && !popup_is_animating(gui)) return false;
+    if (ins_combo_is_blocking()) return false;
     if (!point_in_rect(c, *(unsigned long long *)&gui->mouse_scene)) return false;
     int st = gui->input_mode;
     if (st != 3 && st != 0) return false;
@@ -61,7 +63,7 @@ extern "C" bool clicked_inside_r_frame(GuiState *gui, R16b r) {
     gui->click_consumed = 1;
     return true;
 }
-// start dragging item b (owner a)
+
 extern "C" void start_dragging_item_b(GuiState *gui, void *item, void *other_object) {
     if ((gui->input_mode_u & ~1u) == 2 && gui->edit_filter_arg == other_object) return;
     gui->input_mode = 2;
@@ -70,387 +72,744 @@ extern "C" void start_dragging_item_b(GuiState *gui, void *item, void *other_obj
     gui->edit_filter_arg = other_object;
 }
 
-// ---- category tab bar: 7 tabs with a sliding highlight; tab kind 6 = "Unload Slinky?" ----
+// ---- Insomnia top-right inline tab bar ----
 struct R16t { float x, y, w, h; };
 struct V4t { float x, y, z, w; };
 struct WT3 { void *ig; double t; };
-FN(R16t, add_cell, (GuiState *gui, float h));
 FN(V4t, nvg_rgba_f, (float r, float g, float b, float a));
 FN(void, nvg_FillColor, (void *nvg, V4t *c));
-FN(void, draw_rect_rounded, (WT3 *w, const R16t *r, float round));
-FN(float, lerp_clamped_float, (float a, float b, float t));
-FN(R16t, make_rect, (float x, float y, float w, float h));
-FN(R16t, inset_rect, (R16t r, float d));
 FN(void, nvg_FontSize, (void *nvg, float size));
+FN(void, set_draw_color, (void *window, unsigned col));
+FN(float, nvg_text_bounds, (void *nvg, float x, float y, const char *text, const char *end, const float *bounds));
 FN(unsigned char, clicked_inside_r_frame_local, (GuiState *gui, R16t r)) __asm__("clicked_inside_r_frame");
+FN(bool, mouse_over_rect_r_local, (GuiState *gui, R16t r)) __asm__("mouse_over_rect_r");
 FN(float, draw_text, (WT3 *w, R16t r, int align, int col, void *text));
 FN(void, confirmation_popup_formatted_message, (void *gui, void *object, void *other_object, const char *fmt, ...));
-FN(void, request_unload, (GuiState *gui));
-extern "C" const float row_height_42, gui_panel_grey_level, corner_radius_20_in_gui_state, divisor_7, gui_selection_inset, gui_tab_highlight_grey_level, corner_radius_14,
-    font_size_16, colour_level_0_866667, colour_level_1_in_gui_state, colour_level_0_278431, colour_level_0_933333, colour_level_0_345098;
-extern "C" const double divisor_0_05;
-extern "C" const char str_unload_slinky[];   // "Unload Slinky?"
-struct Tab { int kind; int padding_04; const char *label; };
+FN(int, StarlineIrc_GetUnreadCount, ());
+FN(void, StarlineIrc_SetUiOpenState, (int gui_open, int on_irc_tab));
+FN(void, nvg_Translate, (void *nvg, float x, float y));
+FN(void, nvg_Scale, (void *nvg, float x, float y));
+FN(void, nvg_GlobalAlpha, (void *nvg, float a));
+FN(void, nvg_BeginPath, (void *nvg));
+FN(void, nvg_Circle, (void *nvg, float x, float y, float r));
+FN(void, nvg_Fill, (void *nvg));
+extern "C" const char str_unload_starline[];
+
+static float g_ins_tab_strip_left = 0.0f;
+
+struct InsTabDef { int kind; const char *label; };
+static const InsTabDef kInsTabs[9] = {
+    {0, "combat"},
+    {1, "move"},
+    {2, "visual"},
+    {3, "block"},
+    {4, "utility"},
+    {5, "env"},
+    {8, "list"},
+    {6, "config"},
+    {7, "irc"}
+};
+
 extern "C" void draw_tab_bar(GuiState *gui, WT3 *window, float dt) {
     void *nvg = window->ig;
-    R16t bar = add_cell(gui, row_height_42);
-    float k = gui_panel_grey_level;
-    V4t c = nvg_rgba_f(k, k, k, 1.0f);
-    nvg_FillColor(nvg, &c);
-    draw_rect_rounded(window, &bar, corner_radius_20_in_gui_state);
-    float tw = bar.w / divisor_7;
-    float pos = lerp_clamped_float(gui->tab_highlight_pos, (float)gui->selected_tab,
-                        (float)((double)dt / divisor_0_05));
-    gui->tab_highlight_pos = pos;
-    float inset = gui_selection_inset;
-    R16t sel = inset_rect(make_rect(bar.x + pos * tw, bar.y, tw, bar.h), inset);
-    float ks = gui_tab_highlight_grey_level;
-    V4t sc = nvg_rgba_f(ks, ks, ks, 1.0f);
-    nvg_FillColor(window->ig, &sc);
-    draw_rect_rounded(window, &sel, corner_radius_14);
-    nvg_FontSize(nvg, font_size_16);
-    Tab *tab = (Tab *)(gui->tabs);
-    for (unsigned long long i = 0; i != 7; i++, tab++) {
-        float cw = bar.w / divisor_7;
-        R16t tr = make_rect((float)(long long)i * cw + bar.x, bar.y, cw, bar.h);
-        if (clicked_inside_r_frame_local(gui, tr)) {
-            if (tab->kind == 6) {
-                confirmation_popup_formatted_message(gui, gui, (void *)request_unload, str_unload_slinky);
-            } else {
-                gui->selected_tab = i;
-                gui->input_mode = 0;
-            }
-        }
-        R16t in = inset_rect(tr, inset);
-        V4t tc;
-        bool hov = mouse_over_rect_r(gui, (const R16b *)&in);
-        if (tab->kind == 6) tc = hov ? nvg_rgba_f(colour_level_0_933333, colour_level_0_345098, colour_level_0_345098, 1.0f)
-                                     : nvg_rgba_f(colour_level_0_866667, colour_level_0_278431, colour_level_0_278431, 1.0f);
-        else tc = hov ? nvg_rgba_f(colour_level_1_in_gui_state, colour_level_1_in_gui_state, colour_level_1_in_gui_state, 1.0f)
-                      : nvg_rgba_f(colour_level_0_866667, colour_level_0_866667, colour_level_0_866667, 1.0f);
-        nvg_FillColor(window->ig, &tc);
-        draw_text(window, in, 1, 0, (void *)tab->label);
+    nvg_FontSize(nvg, 12.5f);
+    set_draw_color(window, 0);
+
+    float tws[9];
+    float gap = 7.5f;
+    float total_w = 0.0f;
+    for (int i = 0; i < 9; i++) {
+        const char *lbl = kInsTabs[i].label;
+        tws[i] = nvg_text_bounds(nvg, 0.0f, 0.0f, lbl, 0, 0);
+        total_w += tws[i] + (i ? gap : 0.0f);
     }
+    if (total_w > g_ins.win_w - 190.0f) {
+        gap = 5.5f;
+        total_w = 0.0f;
+        for (int i = 0; i < 9; i++) total_w += tws[i] + (i ? gap : 0.0f);
+    }
+
+    float cx = ins_floorf(g_ins.win_x + g_ins.win_w - 12.0f - total_w);
+    g_ins_tab_strip_left = cx - 8.0f;
+
+    float active_x = cx;
+    float active_w = tws[0];
+    int unread_irc = StarlineIrc_GetUnreadCount();
+
+    for (unsigned long long i = 0; i < 9; i++) {
+        const InsTabDef *tab = &kInsTabs[i];
+        const char *lbl = tab->label;
+        float tw = tws[i];
+        R16t hit = {cx - 3.5f, g_ins.win_y + 4.0f, tw + 7.0f, 22.0f};
+        R16t tr = {cx, g_ins.win_y + 3.0f, tw, 22.0f};
+        bool active = (gui->selected_tab == i);
+        bool hov = mouse_over_rect_r_local(gui, hit);
+
+        if (clicked_inside_r_frame_local(gui, hit)) {
+            ins_combo_close();
+            ins_irc_close_popups();
+            gui_preview_close_popover();
+            if (gui->selected_tab != i) {
+                gui->selected_tab = i;
+                g_ins.tab_anim = 0.0f;
+                g_ins.last_tab = i;
+            }
+            gui->input_mode = 0;
+            active = true;
+        }
+
+        if (active) {
+            active_x = cx - 1.0f;
+            active_w = ins_floorf(tw + 0.5f) + 2.0f;
+        }
+
+        InsCol tc;
+        if (active) {
+            tc = ins_pal::text_active();
+        } else if (hov) {
+            tc = ins_col(232, 232, 240, 255);
+        } else {
+            tc = ins_pal::text_tab();
+        }
+        nvg_FillColor(nvg, (V4t *)&tc);
+        draw_text(window, tr, 0, 0, (void *)lbl);
+
+        // Pulsing unread indicator dot on the IRC tab when unread messages exist
+        if (tab->kind == 7 && unread_irc > 0 && !active) {
+            float dot_x = cx + tw + 3.5f;
+            float dot_y = g_ins.win_y + 9.0f;
+            InsCol dacc = ins_accent_at(gui, dot_x, dot_y);
+            InsCol glow = ins_scale_col(dacc, 1.0f, 0.35f);
+            nvg_BeginPath(nvg);
+            nvg_Circle(nvg, dot_x, dot_y, 4.5f);
+            nvg_FillColor(nvg, (V4t *)&glow);
+            nvg_Fill(nvg);
+            nvg_BeginPath(nvg);
+            nvg_Circle(nvg, dot_x, dot_y, 2.5f);
+            nvg_FillColor(nvg, (V4t *)&dacc);
+            nvg_Fill(nvg);
+        }
+
+        cx += tw + gap;
+    }
+
+    // Smoothly sliding active tab underline (animates across tabs!)
+    if (!g_ins.tab_ul_init) {
+        g_ins.tab_ul_x = active_x;
+        g_ins.tab_ul_w = active_w;
+        g_ins.tab_ul_init = true;
+    } else {
+        g_ins.tab_ul_x = ins_ease_dt(g_ins.tab_ul_x, active_x, dt, 18.0f);
+        g_ins.tab_ul_w = ins_ease_dt(g_ins.tab_ul_w, active_w, dt, 18.0f);
+    }
+    ins_accent_fill_rect(nvg, g_ins.tab_ul_x, g_ins.win_y + 23.0f, g_ins.tab_ul_w, 2.0f, 1.0f, 1.0f, 1.0f);
 }
 
-// ---- click GUI frame: window rect + open animation, scroll, tab bar, category page (module cards or the
-// profile list), toast, modal popup ----
+// ---- Insomnia ClickGUI Frame ----
 struct GWin { void *ig; double t; void *padding_10; float w, h, scale; };
 struct R2f { float x, y; };
 struct Prof { const char *name, *end; char desc[0x28]; int key; int padding_3c; };
 struct GEv { int type, padding_04; union { void *p; int i; } a, b; char rest[0x30]; };
 typedef void (*SetBindF)(void *mod, int key);
-typedef int v4i11 __attribute__((vector_size(16)));
-typedef float v4f11 __attribute__((vector_size(16)));
+
 FN(void, nvg_Save, (void *nvg));
 FN(void, nvg_Restore, (void *nvg));
-FN(void, nvg_GlobalAlpha, (void *nvg, float a));
-FN(void, nvg_Translate, (void *nvg, float x, float y));
-FN(void, nvg_Scale, (void *nvg, float x, float y));
+FN(void, nvg_Scissor, (void *nvg, float x, float y, float w, float h));
 FN(R2f, rot_scale, (R2f a, float s));
 FN(void, card_open_animation, (GWin *window, float t));
 FN(void, reset_layout_columns, (GuiState *gui));
 FN(void, push_layout_row, (GuiState *gui, R16t r, float sp, float pad));
 FN(void, pop_layout_row, (GuiState *gui, int n));
+FN(R16t, add_cell, (GuiState *gui, float h));
+FN(float, end_layout_row, (GWin *window, GuiState *gui));
 FN(void, draw_module_cards, (GuiState *gui, GWin *window, void *mgr, unsigned cat, float dt));
 FN(int, load_profiles, (void *profiles));
 FN(void, dispatch_event, (void *mgr, GEv *e));
-FN(void, choose_columns, (GuiState *gui, float w));
 FN(Prof *, profile_array, (void *profiles, unsigned long long *n));
-FN(bool, rects_intersect, (R16t a, R16t b));
-FN(void, begin_content, (GWin *window, GuiState *gui, R16t r, float pad, float f));
-FN(float, draw_text_sized, (GWin *window, R16t r, unsigned align, unsigned col, const char *text, const char *end));
 FN(SetBindF, profile_set_bind, (void *profiles));
-FN(void, draw_module_description, (GuiState *gui, GWin *window, SetBindF cb, void *target, int key, unsigned char *hold, R16t r));
 FN(void, ask_sure_before_running_action, (GuiState *gui, void *mgr, void *profiles, const char *name, int kind));
-FN(void, draw_texture, (GWin *window, R16t r, unsigned icon, float alpha));
-FN(void, set_slider_text, (GuiState *gui, GWin *window, const char *tip, int x, int y));
 FN(bool, get_profile_dirty, ());
 FN(const char *, get_saved_string, ());
-FN(int, libc_strcmp, (const char *left, const char *right));   // strcmp
-FN(int, load_profile_name, (const char *name, void *mgr));       // load profile
-FN(int, save_profile, (const char *name, bool text, void *mgr));   // save profile
-FN(V4t, nvg_trans_rgba_f, (V4t c, float k));
+FN(int, libc_strcmp, (const char *left, const char *right));
+FN(unsigned long long, libc_strlen, (const char *str));
+FN(void *, libc_memcpy, (void *dest, const void *src, unsigned long long n));
+FN(int, load_profile_name, (const char *name, void *mgr));
+FN(int, save_profile, (const char *name, bool text, void *mgr));
+FN(int, open_profiles_folder, ());
 FN(void, file_name_text_filter, (char *buf, char character));
 FN(bool, drag_item, (GuiState *gui, GWin *window, R16t r, void (*filter)(char *, char), void *b));
-FN(void, draw_tracked_text, (GuiState *gui, GWin *window, const R16t *r));
-FN(float, end_layout_row, (GWin *window, GuiState *gui));
-FN(float, ease_curve, (float t));
-FN(float, nvg_text_bounds, (void *nvg, float x, float y, const char *text, const char *end, const float *bounds));   // nvgTextBounds
+FN(void, draw_clipped_text, (GuiState *gui, void *window, const R16t *r, int align));
 FN(void, close_popup_animated, (GuiState *gui, GWin *window));
-FN(bool, mouse_over_rect_r_local, (GuiState *gui, R16t r)) __asm__("mouse_over_rect_r");
-FN(void, draw_rect_rounded_local, (WT3 *w, R16t r, float round)) __asm__("draw_rect_rounded");
-extern "C" const float offset_neg_16, gui_wide_layout_max_width, gui_narrow_layout_max_width, half_in_gui_state, one_in_gui_state_a, row_padding_8,
-    row_padding_12, gui_profiles_column_width, colour_level_0_0784314_in_gui_state, row_height_20_in_gui_state_a, font_size_16_in_gui_state, colour_level_0_866667_in_gui_state, rect_extent_5, font_size_14_in_gui_state,
-    colour_level_0_6, font_size_15, gui_tab_font_size, offset_10, gui_tab_bar_vertical_offset, colour_level_0_25098_in_gui_state, threshold_600, offset_neg_600;
-extern "C" const double divisor_0_3, factor_neg_0_1, offset_2, factor_0_5_in_gui_state, offset_neg_8, divisor_0_1_in_gui_state,
-    factor_neg_0_5, offset_neg_5;
-extern "C" const v4i11 gui_state_sign_abs_masks, gui_state_sign_abs_masks_second;   // sign / abs masks
-extern "C" const char str_default[], str_contains_the_default_configura[], str_default_profile_cannot_be_dele[], str_default_profile_cannot_be_over[], str_profile_name_is_taken[], str_create_new_profile[];
-extern "C" const int gui_state_tooltip_strings_as_offsets_from[];   // tooltip strings as offsets from the table ("Click to load", ...)
-extern "C" const unsigned gui_state_button_icons[];   // button icons
-static inline __attribute__((always_inline)) float mask11(float x, v4i11 m, bool x_or) {
-    v4f11 v = {x, 0, 0, 0};
-    return ((v4f11)(x_or ? ((v4i11)v ^ m) : ((v4i11)v & m)))[0];
-}
-static inline __attribute__((always_inline)) void prof_event(void *mgr, int type, GEv *ev) {
+FN(const char *, mouse_button_name, (int key));
+FN(float, draw_text_sized, (GWin *window, R16t r, unsigned align, unsigned col, const char *text, const char *end));
+FN(void, nvg_Stroke, (void *nvg));
+FN(void, nvg_StrokeColor, (void *nvg, V4t *c));
+FN(void, nvg_StrokeWidth, (void *nvg, float w));
+FN(InsPaint, nvg_image_pattern, (void *nvg, float ox, float oy, float ex, float ey, float angle, int image, float alpha));
+FN(void, nvg_FillPaint, (void *nvg, InsPaint p));
+FN(const char *, Starline_GetSessionUsername, ());
+FN(void, draw_module_description, (GuiState *gui, void *object, void *cbArg, void *target, int key, unsigned char *hold, const R16t *r));
+
+struct MgrCfg { char padding_00[0x308]; void *set308; };
+
+extern "C" const char str_default[], str_default_profile_cannot_be_dele[], str_default_profile_cannot_be_over[], str_profile_name_is_taken[];
+extern "C" char gui_module_descriptor[];
+extern "C" int gui_toggle_key;
+extern "C" unsigned char gui_accent_color_setting[];
+extern "C" unsigned char gui_accent_mode_setting[];
+extern "C" unsigned char gui_accent_color2_setting[];
+extern "C" unsigned char gui_accent_color3_enable_setting[];
+extern "C" unsigned char gui_accent_color3_setting[];
+extern "C" unsigned char gui_accent_speed_setting[];
+extern "C" unsigned char gui_scale_setting[];
+extern "C" unsigned char gui_allow_input_setting[];
+extern "C" unsigned char gui_compact_setting[];
+extern "C" unsigned char gui_wide_setting[];
+extern "C" unsigned char stream_proof_enabled_setting[];
+extern "C" unsigned char stream_proof_mute_audio_setting[];
+extern "C" unsigned char stream_proof_borderless_setting[];
+
+static inline void prof_event(void *mgr, int type, GEv *ev) {
     ev->type = type;
     dispatch_event(mgr, ev);
 }
-FN(void, nvg_Scissor, (void *nvg, float x, float y, float w, float h));
+
+static void draw_insomnia_config_page(GuiState *gui, GWin *window, void *mgr, void *profiles) {
+    void *nvg = window->ig;
+    InsCol accent = ins_accent(gui);
+
+    // Periodic refresh of profiles from disk
+    if (gui->input_mode == 0 && window->t > gui->profile_refresh_time + 2.0) {
+        int e = load_profiles(profiles);
+        if (e) {
+            GEv ev = {};
+            ev.a.i = e;
+            prof_event(mgr, 0xc, &ev);
+        }
+        gui->profile_refresh_time = window->t;
+    }
+
+    const float pad_x = 14.0f;
+    const float col_gap = 10.0f;
+    const float top_y = g_ins.win_y + 42.0f;
+    const float bot_y = g_ins.win_y + g_ins.win_h - 14.0f;
+    const float box_h = bot_y - top_y;
+    const float inner_w = g_ins.win_w - pad_x * 2.0f - col_gap;
+    const float left_w = ins_floorf(inner_w * 0.47f);
+    const float right_w = inner_w - left_w;
+    const float lx = g_ins.win_x + pad_x;
+    const float rx = lx + left_w + col_gap;
+
+    // =========================================================================
+    // LEFT GROUPBOX: configs (exact Insomnia DrawConfig layout)
+    // =========================================================================
+    ins_groupbox_frame(window, "configs", lx, top_y, left_w, box_h);
+
+    unsigned long long n = 0;
+    Prof *list = profile_array(profiles, &n);
+    int total_entries = (int)n + 1;
+    if (g_ins.selected_profile < 0) g_ins.selected_profile = 0;
+    if (g_ins.selected_profile >= total_entries) g_ins.selected_profile = total_entries - 1;
+
+    const float ix = lx + 9.0f;
+    const float iw = left_w - 18.0f;
+    const float list_top = top_y + 32.0f;
+    const float controls_h = 108.0f; // textfield + 3 rows of buttons + margins
+    const float list_h = ins_maxf(60.0f, box_h - 32.0f - controls_h - 8.0f);
+
+    float wheel = ins_consume_wheel();
+    const float sys_h = 58.0f;
+    const float menu_box_h = ins_maxf(228.0f, box_h - sys_h - 8.0f);
+    InsRect list_box = {ix, list_top, iw, list_h};
+    InsRect menu_box = {rx, top_y, right_w, menu_box_h};
+    if (wheel != 0.0f) {
+        if (ins_pt_in(gui->mouse_scene.x, gui->mouse_scene.y, list_box)) {
+            g_ins.left_scroll[6] = ins_clampf(g_ins.left_scroll[6] + wheel, 0.0f, g_ins.left_scroll_max[6]);
+        } else if (ins_pt_in(gui->mouse_scene.x, gui->mouse_scene.y, menu_box)) {
+            g_ins.right_scroll[6] = ins_clampf(g_ins.right_scroll[6] + wheel, 0.0f, g_ins.right_scroll_max[6]);
+        }
+    }
+
+    const float entry_h = 19.0f;
+    float total_list_h = (float)total_entries * entry_h + 4.0f;
+    g_ins.left_scroll_max[6] = ins_maxf(0.0f, total_list_h - list_h);
+    g_ins.left_scroll[6] = ins_clampf(g_ins.left_scroll[6], 0.0f, g_ins.left_scroll_max[6]);
+    g_ins.left_scroll_vis[6] = ins_ease_dt(g_ins.left_scroll_vis[6], g_ins.left_scroll[6], g_ins.last_dt, 16.0f);
+    float cscroll = g_ins.left_scroll_vis[6];
+
+    // Subtle dark list well
+    ins_fill_rect(nvg, ix, list_top, iw, list_h, ins_col(10, 10, 11, 255), 1.0f);
+    ins_stroke_rect(nvg, ix, list_top, iw, list_h, ins_col(26, 26, 28, 255), 1.0f, 1.0f);
+
+    GuiVec2 orig_mouse = gui->mouse_scene;
+    bool mouse_in_list = ins_pt_in(orig_mouse.x, orig_mouse.y, list_box);
+
+    nvg_Save(nvg);
+    nvg_Scissor(nvg, ix + 1.0f, list_top + 1.0f, iw - 2.0f, list_h - 2.0f);
+    if (!mouse_in_list) {
+        gui->mouse_scene.x = -99999.0f;
+        gui->mouse_scene.y = -99999.0f;
+    }
+
+    for (int i = 0; i < total_entries; i++) {
+        float ey = ins_floorf(list_top + 2.0f + (float)i * entry_h - cscroll);
+        if (ey + entry_h < list_top || ey > list_top + list_h) continue;
+
+        Prof *ent = i ? &list[i - 1] : 0;
+        bool sel = (g_ins.selected_profile == i);
+        R16t row = {ix + 2.0f, ey, iw - 4.0f, entry_h - 1.0f};
+        bool hov = mouse_over_rect_r_local(gui, row);
+
+        if (sel) {
+            ins_selected_bar(nvg, row.x, row.y, row.w, row.h, accent);
+        } else if (hov) {
+            ins_fill_rect(nvg, row.x, row.y, row.w, row.h, ins_pal::item_hover(), 0.0f);
+            ins_fill_rect(nvg, row.x, row.y, row.w, 1.0f, ins_pal::item_hover_edge(), 0.0f);
+        }
+
+        InsCol row_acc = ins_accent_at(gui, row.x + row.w * 0.5f, row.y + row.h * 0.5f);
+        // Right-aligned keybind for non-default profiles
+        float name_max_w = row.w - 8.0f;
+        if (ent) {
+            bool capturing = drag_owner_is(gui, ent);
+            const char *kb = capturing ? "..." : (ent->key ? mouse_button_name(ent->key) : "None");
+            nvg_FontSize(nvg, 11.0f);
+            set_draw_color(window, 0);
+            float kw = nvg_text_bounds(nvg, 0.0f, 0.0f, kb, 0, 0);
+            if (kw < 22.0f) kw = 22.0f;
+            R16t kr = {row.x + row.w - kw - 6.0f, row.y, kw + 4.0f, row.h};
+            bool khov = mouse_over_rect_r_local(gui, kr);
+            InsCol kc = sel ? ins_sel_text_for(row_acc)
+                            : (capturing ? row_acc : (khov ? ins_pal::text_active() : (ent->key ? row_acc : ins_pal::text_dim())));
+            nvg_FillColor(nvg, (V4t *)&kc);
+            draw_text((WT3 *)window, kr, 2, 0, (void *)kb);
+            if (clicked_inside_r_frame_local(gui, kr)) {
+                begin_drag(gui, (void *)profile_set_bind(profiles), ent);
+            }
+            name_max_w = (kr.x - row.x) - 6.0f;
+        }
+
+        nvg_FontSize(nvg, 12.5f);
+        InsCol tc = sel ? ins_sel_text_for(row_acc) : (hov ? ins_pal::text_active() : ins_pal::text());
+        nvg_FillColor(nvg, (V4t *)&tc);
+        R16t nr = {row.x + 5.0f, row.y, ins_maxf(10.0f, name_max_w), row.h};
+        if (ent) draw_text_sized(window, nr, 0, 0, ent->name, ent->end);
+        else draw_text((WT3 *)window, nr, 0, 0, (void *)"default");
+
+        R16t sel_hit = {row.x, row.y, ins_maxf(10.0f, name_max_w + 5.0f), row.h};
+        if (clicked_inside_r_frame_local(gui, sel_hit)) {
+            g_ins.selected_profile = i;
+        }
+    }
+
+    gui->mouse_scene = orig_mouse;
+    nvg_Restore(nvg);
+    ins_scrollbar(nvg, ix + iw - 3.0f, list_top + 2.0f, list_h - 4.0f, cscroll, g_ins.left_scroll_max[6], list_h, accent);
+
+    // Controls below list: TextField + save/load + create/delete + open folder
+    float cy = list_top + list_h + 8.0f;
+    R16t tf = {ix, cy, iw, 18.0f};
+    bool tf_hov = mouse_over_rect_r_local(gui, tf);
+    ins_frame(nvg, tf.x, tf.y, tf.w, tf.h, tf_hov);
+
+    bool editing_name = drag_item(gui, window, tf, file_name_text_filter, &g_ins.cfg_name_token);
+    if (editing_name) {
+        // Mirror edit_text into cfg_name_buf so clicking "create" also works without pressing Enter
+        unsigned long long el = libc_strlen(gui->edit_text);
+        if (el >= sizeof(g_ins.cfg_name_buf)) el = sizeof(g_ins.cfg_name_buf) - 1;
+        libc_memcpy(g_ins.cfg_name_buf, gui->edit_text, el);
+        g_ins.cfg_name_buf[el] = 0;
+
+        nvg_FontSize(nvg, 12.5f);
+        InsCol wc = ins_pal::text_active();
+        nvg_FillColor(nvg, (V4t *)&wc);
+        R16t ir = {tf.x + 5.0f, tf.y, tf.w - 10.0f, tf.h};
+        draw_clipped_text(gui, window, &ir, 0);
+
+        const char *confirmed = (const char *)take_dragged_item(gui);
+        if (confirmed && confirmed[0]) {
+            int r = save_profile(confirmed, false, mgr);
+            GEv ev = {};
+            if (!r) {
+                ev.a.p = (void *)confirmed;
+                ev.b.i = 1;
+                prof_event(mgr, 0xb, &ev);
+                gui->profile_refresh_time = -1.0;
+                g_ins.cfg_name_buf[0] = 0;
+            } else {
+                ev.a.i = r;
+                ev.b.p = r == 0x3f4 ? (void *)str_profile_name_is_taken : 0;
+                prof_event(mgr, 0xc, &ev);
+            }
+        }
+    } else {
+        nvg_FontSize(nvg, 12.5f);
+        InsCol tc = g_ins.cfg_name_buf[0] ? ins_pal::text() : ins_pal::text_dim();
+        nvg_FillColor(nvg, (V4t *)&tc);
+        R16t ir = {tf.x + 5.0f, tf.y, tf.w - 10.0f, tf.h};
+        draw_text((WT3 *)window, ir, 0, 0, (void *)(g_ins.cfg_name_buf[0] ? g_ins.cfg_name_buf : "config name..."));
+    }
+
+    cy += 24.0f;
+    float bw2 = ins_floorf((iw - 6.0f) * 0.5f);
+    float bh = 18.0f;
+    Prof *sel_ent = (g_ins.selected_profile > 0 && (unsigned long long)(g_ins.selected_profile - 1) < n)
+                        ? &list[g_ins.selected_profile - 1]
+                        : 0;
+    const char *sel_name = sel_ent ? sel_ent->name : 0;
+
+    // Row 1: save | load
+    if (ins_button(gui, window, "save", InsRect{ix, cy, bw2, bh}, false)) {
+        if (!sel_ent) {
+            GEv ev = {};
+            ev.a.i = 0x1773;
+            ev.b.p = (void *)str_default_profile_cannot_be_over;
+            prof_event(mgr, 0xc, &ev);
+        } else if (get_saved_string() && libc_strcmp(sel_name, get_saved_string()) == 0) {
+            int ec = save_profile(sel_name, true, mgr);
+            GEv ev = {};
+            if (!ec) { ev.a.p = (void *)sel_name; ev.b.i = 1; prof_event(mgr, 0xb, &ev); gui->profile_refresh_time = -1.0; }
+            else { ev.a.i = ec; prof_event(mgr, 0xc, &ev); }
+        } else {
+            ask_sure_before_running_action(gui, mgr, profiles, sel_name, 1);
+        }
+    }
+    if (ins_button(gui, window, "load", InsRect{ix + bw2 + 6.0f, cy, iw - bw2 - 6.0f, bh}, false)) {
+        const char *saved = get_saved_string();
+        bool same_as_saved = saved && sel_name && libc_strcmp(sel_name, saved) == 0;
+        if (get_profile_dirty() && !same_as_saved) {
+            ask_sure_before_running_action(gui, mgr, profiles, sel_name, 0);
+        } else {
+            int ec = load_profile_name(sel_name, mgr);
+            GEv ev = {};
+            if (!ec) { ev.a.p = (void *)sel_name; ev.b.i = 0; prof_event(mgr, 0xb, &ev); gui->profile_refresh_time = -1.0; }
+            else { ev.a.i = ec; prof_event(mgr, 0xc, &ev); }
+        }
+    }
+
+    // Row 2: create | delete
+    cy += bh + 5.0f;
+    if (ins_button(gui, window, "create", InsRect{ix, cy, bw2, bh}, false)) {
+        if (g_ins.cfg_name_buf[0]) {
+            int r = save_profile(g_ins.cfg_name_buf, false, mgr);
+            GEv ev = {};
+            if (!r) {
+                ev.a.p = (void *)g_ins.cfg_name_buf;
+                ev.b.i = 1;
+                prof_event(mgr, 0xb, &ev);
+                gui->profile_refresh_time = -1.0;
+                g_ins.cfg_name_buf[0] = 0;
+                gui->input_mode = 0;
+            } else {
+                ev.a.i = r;
+                ev.b.p = r == 0x3f4 ? (void *)str_profile_name_is_taken : 0;
+                prof_event(mgr, 0xc, &ev);
+            }
+        } else {
+            start_dragging_item_b(gui, (void *)file_name_text_filter, &g_ins.cfg_name_token);
+        }
+    }
+    if (ins_button(gui, window, "delete", InsRect{ix + bw2 + 6.0f, cy, iw - bw2 - 6.0f, bh}, false)) {
+        if (sel_ent) {
+            ask_sure_before_running_action(gui, mgr, profiles, sel_name, 3);
+        } else {
+            GEv ev = {};
+            ev.a.i = 0x1774;
+            ev.b.p = (void *)str_default_profile_cannot_be_dele;
+            prof_event(mgr, 0xc, &ev);
+        }
+    }
+
+    // Row 3: open folder (full width)
+    cy += bh + 5.0f;
+    if (ins_button(gui, window, "open folder", InsRect{ix, cy, iw, bh}, false)) {
+        int ec = open_profiles_folder();
+        if (ec) {
+            GEv ev = {};
+            ev.a.i = ec;
+            prof_event(mgr, 0xc, &ev);
+        }
+    }
+
+    // =========================================================================
+    // RIGHT GROUPBOX: menu settings (scrollable so multi-color & stream-proof options never clip into system)
+    // =========================================================================
+    ins_groupbox_frame(window, "menu settings", rx, top_y, right_w, menu_box_h);
+
+    const float mbody_x = rx + 3.0f;
+    const float mbody_y = top_y + 25.0f;
+    const float mbody_w = right_w - 6.0f;
+    const float mbody_h = menu_box_h - 28.0f;
+    g_ins.right_scroll[6] = ins_clampf(g_ins.right_scroll[6], 0.0f, g_ins.right_scroll_max[6]);
+    g_ins.right_scroll_vis[6] = ins_ease_dt(g_ins.right_scroll_vis[6], g_ins.right_scroll[6], g_ins.last_dt, 16.0f);
+    float mscroll = g_ins.right_scroll_vis[6];
+
+    InsRect mclip = {mbody_x, mbody_y, mbody_w, mbody_h};
+    bool mouse_in_menu = ins_pt_in(orig_mouse.x, orig_mouse.y, mclip);
+
+    nvg_Save(nvg);
+    nvg_Scissor(nvg, mbody_x, mbody_y, mbody_w, mbody_h);
+    nvg_Translate(nvg, 0.0f, -mscroll);
+    g_ins.active_scroll_y = mscroll;
+    if (mouse_in_menu) {
+        gui->mouse_scene.x = orig_mouse.x;
+        gui->mouse_scene.y = orig_mouse.y + mscroll;
+    } else {
+        gui->mouse_scene.x = orig_mouse.x;
+        gui->mouse_scene.y = -99999.0f;
+    }
+
+    reset_layout_columns(gui);
+    R16t mlay = {mbody_x, mbody_y, mbody_w - 4.0f, 100000.0f};
+    push_layout_row(gui, mlay, 4.0f, 10.0f);
+    pop_layout_row(gui, 1);
+
+    {
+        R16t kr = add_cell(gui, 18.0f);
+        nvg_FontSize(nvg, 12.5f);
+        InsCol lc = ins_pal::text();
+        nvg_FillColor(nvg, (V4t *)&lc);
+        draw_text((WT3 *)window, kr, 0, 0, (void *)"keybind");
+        R16t kb_area = {kr.x + 62.0f, kr.y, kr.w - 62.0f, kr.h};
+        draw_module_description(gui, window, ((MgrCfg *)mgr)->set308, gui_module_descriptor, gui_toggle_key, 0, &kb_area);
+    }
+    W_enumw(window, gui, gui_scale_setting);
+    W_enumw(window, gui, gui_accent_mode_setting);
+    W_color(window, gui, gui_accent_color_setting);
+    if (*(const unsigned *)(gui_accent_mode_setting + 0x30) != 0) {
+        W_color(window, gui, gui_accent_color2_setting);
+        W_bool(window, gui, gui_accent_color3_enable_setting);
+        if (gui_accent_color3_enable_setting[0x18] == 1) {
+            W_color(window, gui, gui_accent_color3_setting);
+        }
+        W_slider(window, gui, gui_accent_speed_setting);
+    }
+    W_bool(window, gui, gui_allow_input_setting);
+    W_bool(window, gui, gui_compact_setting);
+    W_bool(window, gui, gui_wide_setting);
+    W_bool(window, gui, stream_proof_enabled_setting);
+    if (stream_proof_enabled_setting[0x18] == 1) {
+        W_bool(window, gui, stream_proof_mute_audio_setting);
+        W_bool(window, gui, stream_proof_borderless_setting);
+    }
+    float menu_used_h = end_layout_row(window, gui);
+    g_ins.active_scroll_y = 0.0f;
+    gui->mouse_scene = orig_mouse;
+    nvg_Restore(nvg);
+
+    g_ins.right_scroll_max[6] = ins_maxf(0.0f, menu_used_h + 6.0f - mbody_h);
+    g_ins.right_scroll[6] = ins_clampf(g_ins.right_scroll[6], 0.0f, g_ins.right_scroll_max[6]);
+    ins_scrollbar(nvg, rx + right_w - 5.0f, mbody_y + 2.0f, mbody_h - 4.0f, g_ins.right_scroll_vis[6], g_ins.right_scroll_max[6], mbody_h, accent);
+
+    // Lower right GroupBox: system / unhook (matches Insomnia misc system card)
+    const float sys_y = top_y + menu_box_h + 8.0f;
+    if (sys_y + sys_h <= bot_y + 1.0f) {
+        ins_groupbox_frame(window, "system", rx, sys_y, right_w, sys_h);
+        if (ins_button(gui, window, "unhook", InsRect{rx + 12.0f, sys_y + 30.0f, right_w - 24.0f, 20.0f}, false)) {
+            confirmation_popup_formatted_message(gui, gui, (void *)request_unload, str_unload_starline);
+        }
+    }
+}
+
 extern "C" void draw_gui_frame(GuiState *gui, GWin *window, void *mgr, void *profiles) {
     void *nvg = window->ig;
     nvg_Save(nvg);
-    card_open_animation(window, gui->card_open_progress);
-    float ww = window->w;
-    float pw = offset_neg_16 + ww;
-    float lim = gui->wide_layout ? gui_wide_layout_max_width : gui_narrow_layout_max_width;
-    pw = pw < lim ? pw : lim;
-    float px = (ww - pw) * half_in_gui_state;
-    float *scroll = (float *)(&gui->scroll);
-    float s = *scroll;
-    if (0.0f > s) *scroll = 0.0f;
-    else if (s > gui->scroll_max) *scroll = gui->scroll_max;
-    float one = one_in_gui_state_a;
-    R2f m = rot_scale(*(R2f *)&gui->mouse_raw, one / window->scale);
-    *(R2f *)&gui->mouse_scene = m;
-    gui->mouse_scene.y = m.y + *scroll;
-    nvg_Translate(window->ig, 0.0f, mask11(*scroll, gui_state_sign_abs_masks, true));
-    reset_layout_columns(gui);
-    R16t win = make_rect(px, 0.0f, pw, window->h);
-    // dt is the time since the previous frame, and it doubles as the animation step below and as
-    // the smoothing factor handed to draw_tab_bar (dt / 0.05 must stay well under 1). Measuring it
-    // from card_anim_start_time without moving that mark made it the total time since the window
-    // opened, so every frame added the whole elapsed span again: card_open_progress saturated in a
-    // handful of frames and the tab highlight snapped into place, which is why the open animation
-    // never showed. Advancing the mark each frame keeps dt a frame delta.
+
+    // Delta time & smooth fade-in progress
     float dt = (float)(window->t - gui->card_anim_start_time);
+    if (dt < 0.0f || dt > 0.2f) dt = 0.016f;
     gui->card_anim_start_time = window->t;
-    double dtd = dt;
-    float op = (float)((double)gui->card_open_progress + dtd / divisor_0_3);
-    gui->card_open_progress = one < op ? one : op;
-    push_layout_row(gui, win, row_padding_8, row_padding_12);
-    pop_layout_row(gui, 1);
-    draw_tab_bar(gui, (WT3 *)window, dt);
-    unsigned long long cat = gui->selected_tab;
-    float off = (float)cat - gui->tab_highlight_pos;
-    if (off != 0.0f) {   // page slides while the tab highlight moves
-        void *sig = window->ig;
-        float d = mask11(off, gui_state_sign_abs_masks_second, false);
-        nvg_GlobalAlpha(sig, half_in_gui_state < d ? 0.0f : one - (d + d));
-        nvg_Translate(sig, (float)((double)off * ((double)window->w * factor_neg_0_1)), 0.0f);
-        cat = gui->selected_tab;
+    g_ins.last_dt = dt;
+    g_ins.active_gui = gui;
+    g_ins.active_time = window->t;
+    float op = gui->card_open_progress + dt / 0.20f;
+    gui->card_open_progress = op > 1.0f ? 1.0f : op;
+
+    card_open_animation(window, gui->card_open_progress);
+
+    // Mouse position in logical NanoVG coords (no global scroll!)
+    float scale = window->scale > 0.01f ? window->scale : 1.0f;
+    R2f m = rot_scale(*(R2f *)&gui->mouse_raw, 1.0f / scale);
+    *(R2f *)&gui->mouse_scene = m;
+    gui->scroll = 0.0f;
+    gui->scroll_max = 0.0f;
+    g_ins.active_scroll_y = 0.0f;
+
+    // Window dimensions (Insomnia proportions; wider when wide_layout is enabled, clamped to viewport)
+    float want_w = gui->wide_layout ? 660.0f : 548.0f;
+    float want_h = gui->wide_layout ? 452.0f : 424.0f;
+    g_ins.win_w = ins_minf(want_w, ins_maxf(400.0f, window->w - 16.0f));
+    g_ins.win_h = ins_minf(want_h, ins_maxf(300.0f, window->h - 16.0f));
+
+    if (!g_ins.pos_init) {
+        g_ins.win_x = ins_floorf((window->w - g_ins.win_w) * 0.5f);
+        g_ins.win_y = ins_floorf((window->h - g_ins.win_h) * 0.5f);
+        g_ins.pos_init = true;
     }
-    if (cat >= 7) cat = 0;   // tabs[7] would run into selected_tab
-    switch ((unsigned)gui->tabs[cat].kind) {
-    case 0: draw_module_cards(gui, window, mgr, 0, dt); break;
-    case 4: draw_module_cards(gui, window, mgr, 4, dt); break;
-    case 2: draw_module_cards(gui, window, mgr, 2, dt); break;
-    case 3: draw_module_cards(gui, window, mgr, 3, dt); break;
-    case 1: draw_module_cards(gui, window, mgr, 1, dt); break;
-    case 5: {   // profiles
-        if (gui->input_mode == 0 && window->t > gui->profile_refresh_time + offset_2) {
-            int e = load_profiles(profiles);
-            if (e) {
-                GEv ev = {};
-                ev.a.i = e;
-                prof_event(mgr, 0xc, &ev);
-            }
-            gui->profile_refresh_time = window->t;
-        }
-        void *pig = window->ig;
-        choose_columns(gui, gui_profiles_column_width);
-        unsigned long long n;
-        Prof *list = profile_array(profiles, &n);
-        for (unsigned long long i = 0; i <= n; i++) {
-            R16t row = add_cell(gui, gui->row_height);
-            if (!rects_intersect(make_rect(0.0f, gui->scroll, window->w, window->h), row)) continue;
-            Prof *ent = i ? &list[i - 1] : 0;
-            V4t bg = nvg_rgba_f(colour_level_0_0784314_in_gui_state, colour_level_0_0784314_in_gui_state, colour_level_0_0784314_in_gui_state, 1.0f);
-            nvg_FillColor(pig, &bg);
-            draw_rect_rounded_local((WT3 *)window, row, row_height_20_in_gui_state_a);
-            begin_content(window, gui, row, row_padding_8, 12.0f);
-            pop_layout_row(gui, 1);
-            void *tig = window->ig;
-            R16t t = add_cell(gui, row_height_20_in_gui_state_a);
-            nvg_FontSize(tig, font_size_16_in_gui_state);
-            V4t tc = nvg_rgba_f(colour_level_0_866667_in_gui_state, colour_level_0_866667_in_gui_state, colour_level_0_866667_in_gui_state, 1.0f);
-            nvg_FillColor(tig, &tc);
-            if (ent) {
-                float tw = draw_text_sized(window, t, 0, 0, ent->name, ent->end);
-                R16t br = make_rect(tw + rect_extent_5, t.y, t.w - tw + t.x, t.h);
-                draw_module_description(gui, window, profile_set_bind(profiles), ent, ent->key, 0, br);
-            } else {
-                draw_text_sized(window, t, 0, 0, str_default /* "Default" */, 0);
-            }
-            for (unsigned j = 0; j != 4; j++) {   // load, save, open folder, delete
-                R16t b = make_rect(t.x + t.w - (float)(int)(20 * (4 - j)) - (float)(int)(12 * (3 - j)), t.y,
-                                 row_height_20_in_gui_state_a, 20.0f);
-                float alpha = half_in_gui_state;
-                if (ent || !j) {
-                    alpha = one;
-                    if (mouse_over_rect_r_local(gui, b)) {
-                        set_slider_text(gui, window, (const char *)gui_state_tooltip_strings_as_offsets_from + gui_state_tooltip_strings_as_offsets_from[j],
-                                 (int)((double)b.x + (double)b.w * factor_0_5_in_gui_state), (int)b.y);
-                        if (clicked_inside_r_frame_local(gui, b)) {
-                            const char *name = ent ? ent->name : 0;
-                            int error_code;
-                            const char *msg;
-                            switch (j) {
-                            case 0: {
-                                // Reloading the profile that is already on disk cannot discard anything:
-                                // its own settings were written when it was saved, so the dirty flag here
-                                // only reflects edits that are already part of that file. Asking in that
-                                // case made the confirm dialog pop up on every profile switch for the rest
-                                // of the session after a single slider drag.
-                                const char *saved = get_saved_string();
-                                bool same_as_saved = saved && name && libc_strcmp(name, saved) == 0;
-                                if (get_profile_dirty() && !same_as_saved) {
-                                    ask_sure_before_running_action(gui, mgr, profiles, name, 0);
-                                    goto icon;
-                                }
-                                error_code = load_profile_name(name, mgr);
-                                goto result;
-                            }
-                            case 1:
-                                if (!ent) {
-                                    error_code = 0x1773;
-                                    msg = str_default_profile_cannot_be_over;   // "Default profile cannot be overwritten"
-                                    goto error;
-                                }
-                                if (get_saved_string() && libc_strcmp(name, get_saved_string()) == 0) {
-                                    error_code = save_profile(name, true, mgr);
-                                    goto result;
-                                }
-                                ask_sure_before_running_action(gui, mgr, profiles, name, 1);
-                                goto icon;
-                            case 2:
-                                ask_sure_before_running_action(gui, mgr, profiles, name, 2);
-                                goto icon;
-                            case 3:
-                                if (ent) {
-                                    ask_sure_before_running_action(gui, mgr, profiles, name, 3);
-                                    goto icon;
-                                }
-                                error_code = 0x1774;
-                                msg = str_default_profile_cannot_be_dele;   // "Default profile cannot be deleted"
-                                goto error;
-                            }
-                        result:
-                            if (!error_code) {
-                                GEv ev = {};
-                                ev.a.p = (void *)name;
-                                ev.b.i = (int)j;
-                                prof_event(mgr, 0xb, &ev);
-                                gui->profile_refresh_time = -1.0;
-                                goto icon;
-                            }
-                            msg = error_code == 0x1774 ? str_default_profile_cannot_be_dele : error_code == 0x1773 ? str_default_profile_cannot_be_over : 0;
-                        error : {
-                            GEv ev = {};
-                            ev.a.i = error_code;
-                            ev.b.p = (void *)msg;
-                            prof_event(mgr, 0xc, &ev);
-                        }
-                        }
-                    }
-                }
-            icon:
-                draw_texture(window, b, gui_state_button_icons[j], alpha);
-            }
-            if (!gui->card_layout_mode) {   // description line
-                R16t d = add_cell(gui, row_height_20_in_gui_state_a);
-                nvg_FontSize(tig, font_size_14_in_gui_state);
-                V4t dc = nvg_rgba_f(colour_level_0_6, colour_level_0_6, colour_level_0_6, 1.0f);
-                nvg_FillColor(tig, &dc);
-                draw_text((WT3 *)window, d, 0, 0, ent ? (void *)ent->desc : (void *)str_contains_the_default_configura);
-            }
-            gui->row_height = end_layout_row(window, gui);
-        }
-        // "CREATE NEW PROFILE": a text field once clicked
-        R16t cr = add_cell(gui, gui->row_height);
-        void *cig = window->ig;
-        V4t c0 = nvg_rgba_f(colour_level_0_0784314_in_gui_state, colour_level_0_0784314_in_gui_state, colour_level_0_0784314_in_gui_state, 1.0f);
-        V4t c1 = nvg_trans_rgba_f(c0, half_in_gui_state);
-        nvg_FillColor(cig, &c1);
-        draw_rect_rounded_local((WT3 *)window, cr, row_height_20_in_gui_state_a);
-        if (drag_item(gui, window, cr, file_name_text_filter, 0)) {
-            nvg_FontSize(cig, font_size_16_in_gui_state);
-            V4t wc = nvg_rgba_f(one, one, one, 1.0f);
-            nvg_FillColor(cig, &wc);
-            R16t ir = {cr.x, (float)((double)cr.h * factor_0_5_in_gui_state + (double)cr.y + offset_neg_8), cr.w, gui_tab_font_size};
-            draw_tracked_text(gui, window, &ir);
-            const char *nm = (const char *)take_dragged_item(gui);
-            if (nm) {
-                int r = save_profile(nm, false, mgr);
-                GEv ev = {};
-                if (!r) {
-                    ev.a.p = (void *)nm;
-                    ev.b.i = 1;
-                    prof_event(mgr, 0xb, &ev);
-                    gui->profile_refresh_time = -1.0;
-                } else {
-                    ev.a.i = r;
-                    ev.b.p = r == 0x3f4 ? (void *)str_profile_name_is_taken : 0;   // "Profile name is taken."
-                    prof_event(mgr, 0xc, &ev);
-                }
-            }
-        } else {
-            nvg_FontSize(cig, font_size_15);
-            float k = mouse_over_rect_r_local(gui, cr) ? one : colour_level_0_866667_in_gui_state;
-            V4t tc2 = nvg_rgba_f(k, k, k, 1.0f);
-            nvg_FillColor(cig, &tc2);
-            draw_text((WT3 *)window, cr, 1, 1, (void *)str_create_new_profile);   // "CREATE NEW PROFILE"
-        }
-        break;
+
+    // Keep window clamped inside screen bounds
+    float max_x = ins_maxf(4.0f, window->w - g_ins.win_w - 4.0f);
+    float max_y = ins_maxf(4.0f, window->h - g_ins.win_h - 4.0f);
+    g_ins.win_x = ins_clampf(g_ins.win_x, 4.0f, max_x);
+    g_ins.win_y = ins_clampf(g_ins.win_y, 4.0f, max_y);
+
+    // Block background hits while a floating ComboBox dropdown, IRC popup, or Visual micro-popover is open
+    g_ins.combo_blocking = g_ins.combo_open || ins_irc_any_popup_open() || gui_preview_popover_blocking();
+
+    // Smooth open scale (0.965 -> 1.0) & upward glide (+8px -> 0) around window center
+    float open_e = ins_ease_out_cubic(gui->card_open_progress);
+    bool animating_open = (gui->card_open_progress < 0.999f);
+    if (animating_open) {
+        float sc = 0.965f + 0.035f * open_e;
+        float dy = (1.0f - open_e) * 8.0f;
+        float wcx = g_ins.win_x + g_ins.win_w * 0.5f;
+        float wcy = g_ins.win_y + g_ins.win_h * 0.5f;
+        nvg_Translate(nvg, wcx, wcy + dy);
+        nvg_Scale(nvg, sc, sc);
+        nvg_Translate(nvg, -wcx, -wcy);
     }
-    }
-    end_layout_row(window, gui);
-    if (gui->toast_visible) {   // toast at the top, fades in
-        gui->toast_fade = (float)((double)gui->toast_fade + dtd / divisor_0_1_in_gui_state);
-        void *tig = window->ig;
-        nvg_Save(tig);
-        nvg_Translate(tig, gui->toast_x, gui->toast_y);
-        if (gui->toast_fade > one) {
-            gui->toast_fade = 1.0f;
-        } else {
-            float e = ease_curve(gui->toast_fade);
-            nvg_GlobalAlpha(tig, e);
-            nvg_Scale(tig, e, e);
-        }
-        nvg_FontSize(tig, font_size_14_in_gui_state);
-        float tw = nvg_text_bounds(tig, 0.0f, 0.0f, gui->toast_text, 0, (const float *)0);
-        R16t tr = make_rect((float)((double)tw * factor_neg_0_5 + offset_neg_5), gui_tab_bar_vertical_offset, tw + offset_10, 20.0f);
-        V4t bc = nvg_rgba_f(colour_level_0_25098_in_gui_state, colour_level_0_25098_in_gui_state, colour_level_0_25098_in_gui_state, 1.0f);
-        nvg_FillColor(tig, &bc);
-        draw_rect_rounded_local((WT3 *)window, tr, rect_extent_5);
-        V4t fc = nvg_rgba_f(colour_level_0_866667_in_gui_state, colour_level_0_866667_in_gui_state, colour_level_0_866667_in_gui_state, 1.0f);
-        nvg_FillColor(tig, &fc);
-        draw_text((WT3 *)window, tr, 1, 0, gui->toast_text);
-        nvg_Restore(tig);
-        gui->toast_visible = 0;
+
+    // Soft ambient outer drop shadow + 3-ring rounded Insomnia shell
+    ins_drop_shadow(nvg, g_ins.win_x, g_ins.win_y, g_ins.win_w, g_ins.win_h, 8.0f, 20.0f, 0.58f * open_e);
+    ins_ring(nvg, g_ins.win_x, g_ins.win_y, g_ins.win_w, g_ins.win_h, 8.0f,
+             ins_pal::border_dark(), ins_pal::border_light(), ins_pal::window_bg());
+
+    // Header brand title: "Starline ( [Avatar] username )"
+    nvg_FontSize(nvg, 14.0f);
+    set_draw_color(window, 1);
+    const char *brand = "Starline";
+    float bw = nvg_text_bounds(nvg, 0.0f, 0.0f, brand, 0, 0);
+    InsCol c_title = ins_col(226, 226, 236, 255);
+    nvg_FillColor(nvg, (V4t *)&c_title);
+    draw_text((WT3 *)window, R16t{g_ins.win_x + 12.0f, g_ins.win_y + 3.0f, bw + 4.0f, 22.0f}, 0, 1, (void *)brand);
+
+    const char *uname = Starline_GetSessionUsername();
+    if (!uname || !uname[0]) uname = "user";
+
+    float hx = g_ins.win_x + 12.0f + ins_floorf(bw + 0.5f) + 6.0f;
+    nvg_FontSize(nvg, 12.0f);
+    set_draw_color(window, 0);
+    InsCol c_dim = ins_pal::text_dim();
+    nvg_FillColor(nvg, (V4t *)&c_dim);
+    float lp_w = nvg_text_bounds(nvg, 0.0f, 0.0f, "(", 0, 0);
+    draw_text((WT3 *)window, R16t{hx, g_ins.win_y + 3.0f, lp_w + 2.0f, 22.0f}, 0, 0, (void *)"(");
+    hx += lp_w + 3.0f;
+
+    // 16x16 circular user avatar (hot-reloaded from injector)
+    const float av_sz = 16.0f;
+    const float av_r = av_sz * 0.5f;
+    const float av_x = ins_floorf(hx);
+    const float av_y = ins_floorf(g_ins.win_y + 6.0f);
+    InsCol av_acc = ins_accent_at(gui, av_x + av_r, av_y + av_r);
+    int av_img = ins_get_avatar_image(nvg, window->t);
+    if (av_img > 0) {
+        nvg_BeginPath(nvg);
+        nvg_Circle(nvg, av_x + av_r, av_y + av_r, av_r);
+        InsPaint ip = nvg_image_pattern(nvg, av_x, av_y, av_sz, av_sz, 0.0f, av_img, 1.0f);
+        nvg_FillPaint(nvg, ip);
+        nvg_Fill(nvg);
     } else {
-        gui->toast_fade = 0.0f;
+        InsCol av_bg = ins_col(26, 26, 32, 255);
+        nvg_BeginPath(nvg);
+        nvg_Circle(nvg, av_x + av_r, av_y + av_r, av_r);
+        nvg_FillColor(nvg, (V4t *)&av_bg);
+        nvg_Fill(nvg);
+        char init_s[2] = { (uname[0] >= 'a' && uname[0] <= 'z') ? (char)(uname[0] - 32) : uname[0], 0 };
+        nvg_FontSize(nvg, 9.5f);
+        nvg_FillColor(nvg, (V4t *)&av_acc);
+        draw_text((WT3 *)window, R16t{av_x, av_y - 0.5f, av_sz, av_sz}, 1, 1, (void *)init_s);
+    }
+    InsCol av_ring = ins_scale_col(av_acc, 0.85f, 0.9f);
+    nvg_BeginPath(nvg);
+    nvg_Circle(nvg, av_x + av_r, av_y + av_r, av_r);
+    nvg_StrokeColor(nvg, (V4t *)&av_ring);
+    nvg_StrokeWidth(nvg, 1.0f);
+    nvg_Stroke(nvg);
+    hx += av_sz + 4.0f;
+
+    nvg_FontSize(nvg, 12.0f);
+    set_draw_color(window, 0);
+    float uw = nvg_text_bounds(nvg, 0.0f, 0.0f, uname, 0, 0);
+    if (uw > 96.0f) uw = 96.0f;
+    InsCol c_user = ins_col(196, 196, 208, 255);
+    nvg_FillColor(nvg, (V4t *)&c_user);
+    draw_text((WT3 *)window, R16t{hx, g_ins.win_y + 3.0f, uw + 2.0f, 22.0f}, 0, 0, (void *)uname);
+    hx += uw + 3.0f;
+
+    nvg_FillColor(nvg, (V4t *)&c_dim);
+    draw_text((WT3 *)window, R16t{hx, g_ins.win_y + 3.0f, 10.0f, 22.0f}, 0, 0, (void *)")");
+
+    // Header top-right tabs & full-width 1px separator line (adapts to multi-color gradient)
+    draw_tab_bar(gui, (WT3 *)window, dt);
+    ins_accent_line(nvg, g_ins.win_x + 6.0f, g_ins.win_y + 28.0f, g_ins.win_w - 12.0f, 1.0f, 0.95f);
+
+    // Window header drag handling (outside tab strip)
+    if (g_ins.dragging) {
+        if (gui->click_capture == 0) {
+            g_ins.dragging = false;
+        } else {
+            g_ins.win_x = ins_clampf(ins_floorf(m.x - g_ins.drag_ox), 4.0f, max_x);
+            g_ins.win_y = ins_clampf(ins_floorf(m.y - g_ins.drag_oy), 4.0f, max_y);
+        }
+    } else if (!popup_is_open(gui) && !g_ins.combo_open && gui->input_mode == 0 &&
+               gui->click_capture == 1 && gui->click_consumed == 0) {
+        float drag_w = ins_maxf(60.0f, g_ins_tab_strip_left - g_ins.win_x);
+        InsRect drag_r = {g_ins.win_x, g_ins.win_y, drag_w, 28.0f};
+        if (ins_pt_in(m.x, m.y, drag_r)) {
+            g_ins.dragging = true;
+            g_ins.drag_ox = m.x - g_ins.win_x;
+            g_ins.drag_oy = m.y - g_ins.win_y;
+            gui->click_consumed = 1;
+        }
+    }
+
+    // Active tab page content + smooth tab transition animation
+    unsigned long long cat = gui->selected_tab;
+    if (cat >= 9) cat = 0;
+    unsigned kind = (unsigned)kInsTabs[cat].kind;
+    StarlineIrc_SetUiOpenState(1, kind == 7 ? 1 : 0);
+
+    if (g_ins.last_tab != cat) {
+        g_ins.last_tab = cat;
+        g_ins.tab_anim = 0.0f;
+    }
+    g_ins.tab_anim = ins_clampf(g_ins.tab_anim + dt / 0.16f, 0.0f, 1.0f);
+    float te = ins_ease_out_cubic(g_ins.tab_anim);
+
+    nvg_Save(nvg);
+    if (g_ins.tab_anim < 0.999f) {
+        nvg_GlobalAlpha(nvg, open_e * (0.45f + 0.55f * te));
+        nvg_Translate(nvg, 0.0f, (1.0f - te) * 6.0f);
+    }
+    if (kind < 6) {
+        draw_module_cards(gui, window, mgr, kind, dt);
+    } else if (kind == 6) {
+        draw_insomnia_config_page(gui, window, mgr, profiles);
+    } else if (kind == 7) {
+        ins_draw_irc_page(gui, window, dt);
+    } else if (kind == 8) {
+        ins_draw_list_page(gui, window, dt);
     }
     nvg_Restore(nvg);
-    float mx = (float)gui->layout_column_count - window->h + row_padding_12;
-    gui->scroll_max = 0.0f > mx ? 0.0f : mx;
-    if (popup_is_open(gui)) {   // modal popup over everything (unscrolled)
+
+    // Render deferred floating ComboBox dropdown, IRC popups, Visual micro-popovers & ColorTooltip outside clips
+    ins_render_floating_overlays(gui, window, window->w, window->h);
+
+    // Toast cleanup (sliders now show inline value directly in Insomnia style)
+    gui->toast_visible = 0;
+    gui->toast_fade = 0.0f;
+
+    nvg_Restore(nvg);
+
+    // Modal popups (ColorPicker4, Confirm dialog, Text prompt, Searchable list picker)
+    if (popup_is_open(gui)) {
         nvg_Save(nvg);
-        gui->mouse_scene.y -= gui->scroll;
-        card_open_animation(window, gui->popup_opacity);
         reset_layout_columns(gui);
-        R16t pr = win;
-        if (pr.w > threshold_600) {
-            pr.x = (float)((double)(pr.w + offset_neg_600) * factor_0_5_in_gui_state + (double)pr.x);
-            pr.w = threshold_600;
-        }
-        push_layout_row(gui, pr, row_padding_8, row_padding_12);
         close_popup_animated(gui, window);
-        end_layout_row(window, gui);
         nvg_Restore(nvg);
     }
+
     mark_click_consumed(gui);
     gui->click_consumed = gui->click_capture;
-    gui->card_anim_start_time = window->t;
+    g_ins.rclick_prev = g_ins.rclick_down;
 }

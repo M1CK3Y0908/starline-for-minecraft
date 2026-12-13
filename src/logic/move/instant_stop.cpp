@@ -6,7 +6,7 @@
 //
 // Callback (descriptor slot +0x148):
 //   instant_stop_on_tick  every client tick
-#include "slinky/engine.h"
+#include "starline/engine.h"
 
 struct Vec3 { double x, y, z; };
 struct Rot { float yaw, pitch; };

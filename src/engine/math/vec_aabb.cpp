@@ -1,5 +1,5 @@
 // 0x9000: Vec3 / AABB helpers (MS ABI: 24/48-byte structs travel by pointer, results via sret)
-#include "slinky/engine.h"
+#include "starline/engine.h"
 struct Vec3 { double x, y, z; };
 struct AABB { Vec3 min, max; };
 extern "C" double unused_constant_1_62, unused_constant_neg_1_62_b;
@@ -232,7 +232,7 @@ extern "C" bool aabb_ray_hit(const AABB *b, const Vec3 *o, const Vec3 *dir, Vec3
 }
 
 // ---- packet hook: GUI-chat commands first, then the packet event (0x17); returns "cancel" ----
-#include "slinky/jids.h"
+#include "starline/jids.h"
 struct HCtx { Jvm *jvm; void *module_manager; void *profile_list; void *minecraft; void *world; void *player; void *key_state_table; void *target;
               unsigned char in_game; unsigned char padding_41[3]; int padding_44; };
 extern "C" char java_natives_world_module_manager[], java_natives_frame_module_manager_target_state[];

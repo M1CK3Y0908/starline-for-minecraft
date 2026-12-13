@@ -1,79 +1,159 @@
-// Notifications - pop-up messages in the top left corner.
-//
-// Shows a message box that slides in and fades out after 5 seconds for: profile loaded /
-// saved, errors, friend added / removed, and modules switched on / off (several in one tick
-// become "Enabled 3 mods"). The first time the GUI opens it shows "Press X to open GUI".
-// Messages are kept in a ring buffer of 10 (the oldest is dropped).
-//
-// Callbacks:
-//   notifications_profile_loaded_saved  a profile was loaded / saved
-//   notifications_on_error_event        an error
-//   notifications_on_friend_event       a friend was added / removed
-//   notifications_module_toggled_gui    a module was switched on / off
-//   notifications_tick_age_messages     every frame: age the messages, post the batched ones
-//   notifications_draw_slide_boxes      every frame: draw
-#include "slinky/engine.h"
+// Notifications — Insomnia-styled adaptive HUD pop-up notifications in top-left corner.
+// Supports module toggles, profiles, errors, friends, IRC live alerts (with official Google Noto Emoji),
+// BedWars, SkyWars, and AntiCheat alerts with per-notification custom durations and adaptive sizing.
+#include "starline/engine.h"
+#include "starline/insomnia_ui.h"
 
 struct Module { const char *name; char padding_08[8]; int category; int padding_14; int flags; int padding_1c; unsigned char hidden; };
 struct ToggleEvt { char padding_00[0x10]; Module *mod; unsigned char on; };
 struct Recent { const char *name; int count; };
-struct Note { int kind; char text[0x68]; float age; };     // 0x70 bytes
+struct Note { int kind; char text[0x68]; float age; }; // legacy .bss layout preserved
 struct ProfileEvt { char padding_00[8]; const char *name; unsigned status; };
 struct ErrorEvt { char padding_00[8]; int code; int padding_0c; const char *msg; };
 struct FriendEvt { char padding_00[8]; unsigned char added; };
 
-S(fmt_str_str);   // "%s %s"
+struct NotifSliderSetting {
+    char padding_00[0x10];
+    const char *label;
+    const char *format;
+    float step;
+    float scale;
+    float min;
+    float max;
+    float value;
+    float saved;
+    char padding_38[8];
+};
+
+extern "C" NotifSliderSetting notifications_duration_setting = {
+    {}, "Duration", "%.1fs", 0.5f, 1.0f, 1.5f, 12.0f, 4.0f, 4.0f, {}
+};
+
+S(fmt_str_str);                    // "%s %s"
 S(str_default_in_notifications);   // "Default"
-S(str_s_in_notifications);   // "%s"
-S(str_error_code_d);   // "Error code %d"
-extern "C" const char *const ptr_to_str_loaded_profile[2];   // "Loaded profile", "Saved profile"
-extern "C" char gui_module_descriptor[];                           // GUI module descriptor (the one the hint belongs to)
-extern "C" unsigned char notifications_hide_flagged_hidden_modules, notifications_hide_flagged_hidden_modules_second;            // hide flagged / hidden modules
-extern "C" unsigned char notifications_per_category, notifications_per_category_second, notifications_per_category_third, notifications_per_category_fourth, notifications_per_category_fifth;   // per category
-extern "C" unsigned char notifications_gui_hint_shown;            // GUI hint shown
-extern "C" Recent notifications_last_enabled;                   // last enabled
-extern "C" Recent notifications_last_disabled;                   // last disabled
-extern "C" int *const ptr_to_gui_module_descriptor;              // client config (+0x1c: GUI key)
+S(str_s_in_notifications);         // "%s"
+S(str_error_code_d);               // "Error code %d"
+extern "C" const char *const ptr_to_str_loaded_profile[2]; // "Loaded profile", "Saved profile"
+extern "C" char gui_module_descriptor[];
+extern "C" unsigned char notifications_hide_flagged_hidden_modules, notifications_hide_flagged_hidden_modules_second;
+extern "C" unsigned char notifications_per_category, notifications_per_category_second, notifications_per_category_third, notifications_per_category_fourth, notifications_per_category_fifth;
+extern "C" unsigned char notifications_gui_hint_shown;
+extern "C" Recent notifications_last_enabled;
+extern "C" Recent notifications_last_disabled;
+extern "C" int *const ptr_to_gui_module_descriptor;
 S(str_press_s_to_open_gui);
-static unsigned char notifications_hint_done;   // the bind hint has been offered this session
+static unsigned char notifications_hint_done;
 
 S(str_enabled_in_notifications);   // "Enabled"
-S(str_disabled);   // "Disabled"
-S(str_s_u_mods);   // "%s %u mods"
-S(str_slinky_in_notifications);   // "SLINKY"
-struct Color { float r, g, b, a; };
-struct Rect { float x, y, w, h; };
-struct Ui { void *dl; };
+S(str_disabled);                   // "Disabled"
+S(str_s_u_mods);                   // "%s %u mods"
+S(str_starline_in_notifications);    // "STARLINE"
+
+struct Ui { void *dl; double t; void *pad10; float w, h, scale; };
 struct TickHook { char padding_00[0x10]; unsigned flags; float dt; };
 struct DrawHook { char padding_00[0x10]; Ui *ui; };
-extern "C" unsigned char notifications_only_while_gui_open;    // only while the GUI is open
-extern "C" const float threshold_5_in_notifications, font_size_14_in_notifications, notification_top_margin, alpha_1_in_notifications, factor_neg_100, colour_level_0_866667_in_notifications,
-                       colour_level_0_278431_in_notifications, colour_level_0_54902, colour_level_0_92549, colour_level_0_168627, offset_102, colour_level_0_0784314_in_notifications,
-                       corner_radius_20_in_notifications, rect_extent_8_in_notifications, rect_extent_neg_16_in_notifications, rect_extent_70, colour_alpha_0_15_in_notifications, corner_radius_10_in_notifications, factor_50_in_notifications;
-extern "C" const double threshold_4_8, threshold_0_2_in_notifications, divisor_0_2_in_notifications_a, threshold_4_8_in_notifications, offset_5_in_notifications;
+extern "C" unsigned char notifications_only_while_gui_open;
+
+FN(void, nvg_Save, (void *nvg));
+FN(void, nvg_Restore, (void *nvg));
+FN(void, nvg_IntersectScissor, (void *nvg, float x, float y, float w, float h));
 FN(void, nvg_FontSize, (void *nvg, float v));
 FN(void, nvg_GlobalAlpha, (void *nvg, float alpha));
-FN(float, ease_curve, (float t));
-FN(Color, nvg_rgba_f, (float r, float g, float b, float a));
-FN(Color, nvg_rgb_f, (float r, float g, float b));
-FN(Color, get_speed_pair, ());
-FN(Color, nvg_trans_rgba_f, (Color c, float mul));
-FN(float, nvg_text_bounds, (void *nvg, float size, float wrap, const char *text, void *end, void *extra));
-FN(Rect, make_rect, (float x, float y, float w, float h));
-FN(void, nvg_FillColor, (void *nvg, Color c));
-FN(void, draw_rect_rounded, (Ui *ui, Rect r, float rounding));
-FN(void, draw_text, (Ui *ui, Rect r, int align, int flags, const char *text));   // "Press %s to open GUI"
+FN(void, nvg_FillColor, (void *nvg, InsCol *c));
+FN(void, set_draw_color, (void *window, unsigned col));
+FN(float, nvg_text_bounds, (void *nvg, float x, float y, const char *text, const char *end, float *bounds));
+FN(float, draw_text, (void *window, InsRect r, unsigned align, unsigned font_slot, const char *text));
 FN(const char *, mouse_button_name, (int key));
-extern "C" unsigned long long active_notification_count;      // count
+FN(InsCol, get_speed_pair, ());
+
+// Legacy globals preserved for ABI compatibility
+extern "C" unsigned long long active_notification_count;
 extern "C" Note notification_queue[10];
-extern "C" unsigned long long notifications_head;      // head
+extern "C" unsigned long long notifications_head;
 
-// Message kinds (colour of the box): 0 profile (green), 1 info (accent colour), 2 error (red).
-enum { NOTE_PROFILE = 0, NOTE_INFO = 1, NOTE_ERROR = 2 };
+// =========================================================================
+// Thread-safe Insomnia Notification Ring Buffer (12 slots, custom tag & duration)
+// =========================================================================
+#define MAX_INS_NOTIFS 12
 
-// Number of modules that will be on once the queued toggles run. Loading a profile only queues its
-// enables (queue_module_toggle appends to en_list, apply_module_toggles writes the flags on the next
-// frame), so counting the enabled flags alone right here reports the state from before the load.
+struct InsNotif {
+    int kind;
+    char tag[24];
+    char text[256];
+    float age;
+    float duration;
+    float y_vis;
+    bool y_init;
+};
+
+static unsigned char g_notif_lock = 0;
+static inline void notif_lock() {
+    while (__atomic_exchange_n(&g_notif_lock, 1, __ATOMIC_SEQ_CST)) __builtin_ia32_pause();
+}
+static inline void notif_unlock() {
+    __atomic_store_n(&g_notif_lock, 0, __ATOMIC_SEQ_CST);
+}
+
+static InsNotif g_notifs[MAX_INS_NOTIFS];
+static int g_notif_head = 0;
+static int g_notif_count = 0;
+static float g_last_hud_dt = 0.016f;
+
+static void copy_str_safe(char *dst, int cap, const char *src) {
+    if (!dst || cap <= 0) return;
+    if (!src) { dst[0] = 0; return; }
+    int i = 0;
+    while (src[i] && i + 1 < cap) {
+        unsigned char c = (unsigned char)src[i];
+        int seq = 1;
+        if ((c & 0x80u) == 0) seq = 1;
+        else if ((c & 0xE0u) == 0xC0u) seq = 2;
+        else if ((c & 0xF0u) == 0xE0u) seq = 3;
+        else if ((c & 0xF8u) == 0xF0u) seq = 4;
+        if (i + seq >= cap) break;
+        for (int k = 0; k < seq && src[i + k]; k++) dst[i + k] = src[i + k];
+        i += seq;
+    }
+    dst[i] = 0;
+}
+
+static float default_notif_duration() {
+    float d = notifications_duration_setting.value;
+    if (d < 1.5f) d = 1.5f;
+    if (d > 15.0f) d = 15.0f;
+    return d;
+}
+
+extern "C" void Starline_PushNotification(int kind, const char *tag, const char *text, float duration_sec) {
+    if (!text || !text[0]) return;
+    float dur = (duration_sec > 0.5f) ? duration_sec : default_notif_duration();
+    if (dur < 1.0f) dur = 1.0f;
+    if (dur > 20.0f) dur = 20.0f;
+
+    notif_lock();
+    int slot;
+    if (g_notif_count < MAX_INS_NOTIFS) {
+        slot = (g_notif_head + g_notif_count) % MAX_INS_NOTIFS;
+        g_notif_count++;
+    } else {
+        slot = g_notif_head;
+        g_notif_head = (g_notif_head + 1) % MAX_INS_NOTIFS;
+    }
+    InsNotif &n = g_notifs[slot];
+    n.kind = kind;
+    copy_str_safe(n.tag, sizeof(n.tag), (tag && tag[0]) ? tag : "STARLINE");
+    copy_str_safe(n.text, sizeof(n.text), text);
+    n.age = 0.0f;
+    n.duration = dur;
+    n.y_vis = 0.0f;
+    n.y_init = false;
+    active_notification_count = (unsigned long long)g_notif_count;
+    notif_unlock();
+}
+
+// =========================================================================
+// Legacy Module/Profile/Error/Friend Hooks
+// =========================================================================
 extern "C" char java_natives_world_module_manager[];
 struct MgrTables {
     void **data; unsigned long long count;
@@ -89,12 +169,10 @@ static bool holds(void **list, unsigned long long n, void *mod) {
 static unsigned long long count_enabled_modules() {
     MgrTables *mgr = (MgrTables *)java_natives_world_module_manager;
     unsigned long long n = 0;
-    if (!mgr->data)
-        return 0;
+    if (!mgr->data) return 0;
     for (unsigned long long i = 0; i < mgr->count; i++) {
         void *mod = mgr->data[i];
-        if (!mod)
-            continue;
+        if (!mod) continue;
         bool on = *(unsigned char *)((char *)mod + 0x14) == 1;
         if (holds(mgr->en_list, mgr->en_count, mod)) on = true;
         if (holds(mgr->dis_list, mgr->dis_count, mod)) on = false;
@@ -103,203 +181,315 @@ static unsigned long long count_enabled_modules() {
     return n;
 }
 
-// Add a message at the end of the ring buffer (dropping the oldest when full).
-static Note *push(int kind) {
-    unsigned long long head = notifications_head, n = active_notification_count;
-    Note *note = &notification_queue[(n + head) % 10];
-    note->kind = kind;
-    note->age = 0;
-    unsigned long long *slot = &active_notification_count, v = n;
-    if (n == 10) {
-        slot = &notifications_head;
-        v = head;
-    }
-    *slot = v + 1;
-    return note;
-}
-
 extern "C" void notifications_profile_loaded_saved(ProfileEvt *p) {
     unsigned st = p->status;
-    if (st == 2)
-        return;
-    // Loading a profile switches a set of modules on, so say how many ended up enabled before the
-    // profile line itself: the count is what you check first when a profile looks wrong. Saving
-    // changes nothing, so it only gets the one line.
+    if (st == 2) return;
+    char buf[128];
     if (st == 0) {
         unsigned long long count = count_enabled_modules();
-        Note *mods = push(NOTE_INFO);
-        log_fmt(mods->text, 0x65, str_s_u_mods, str_enabled_in_notifications, count);
+        log_fmt(buf, sizeof(buf) - 1, str_s_u_mods, str_enabled_in_notifications, count);
+        Starline_PushNotification(STARLINE_NOTE_ENABLED, "STARLINE", buf, 0.0f);
     }
     const char *label = ptr_to_str_loaded_profile[st];
     const char *name = p->name ? p->name : str_default_in_notifications;
-    Note *note = push(NOTE_PROFILE);
-    log_fmt(note->text, 0x65, fmt_str_str, label, name);
+    log_fmt(buf, sizeof(buf) - 1, fmt_str_str, label, name);
+    Starline_PushNotification(STARLINE_NOTE_PROFILE, "CONFIG", buf, 0.0f);
 }
 
 extern "C" void notifications_on_error_event(ErrorEvt *p) {
-    Note *note = push(NOTE_ERROR);
-    if (p->msg)
-        log_fmt(note->text, 0x65, str_s_in_notifications, p->msg);
-    else
-        log_fmt(note->text, 0x65, str_error_code_d, p->code);
+    char buf[128];
+    if (p->msg) log_fmt(buf, sizeof(buf) - 1, str_s_in_notifications, p->msg);
+    else log_fmt(buf, sizeof(buf) - 1, str_error_code_d, p->code);
+    Starline_PushNotification(STARLINE_NOTE_ERROR, "ERROR", buf, 0.0f);
 }
 
 extern "C" void notifications_on_friend_event(FriendEvt *p) {
-    Note *note = push(NOTE_INFO);
-    if (p->added == 1)
-        __builtin_memcpy(note->text, "Friend added", 13);
-    else
-        __builtin_memcpy(note->text, "Friend removed", 15);
+    Starline_PushNotification(p->added == 1 ? STARLINE_NOTE_ENABLED : STARLINE_NOTE_DISABLED,
+                             "FRIENDS",
+                             p->added == 1 ? "Friend added" : "Friend removed",
+                             0.0f);
 }
 
-// Should switching this module on / off be announced?
 static bool announced(Module *module) {
     int flags = module->flags;
-    if (flags & 0x10)
-        return false;
-    if ((flags & 2) && notifications_hide_flagged_hidden_modules)
-        return false;
-    if (module->hidden == 1 && notifications_hide_flagged_hidden_modules_second)
-        return false;
+    if (flags & 0x10) return false;
+    if ((flags & 2) && notifications_hide_flagged_hidden_modules) return false;
+    if (module->hidden == 1 && notifications_hide_flagged_hidden_modules_second) return false;
     switch ((unsigned)module->category) {
-    case 0: return notifications_per_category;          // combat
-    case 1: return notifications_per_category_second;   // move
-    case 2: return notifications_per_category_fourth;   // visual
-    case 3: return notifications_per_category_third;    // block
-    case 4: return notifications_per_category_fifth == 1;   // utility
+    case 0: return notifications_per_category;
+    case 1: return notifications_per_category_second;
+    case 2: return notifications_per_category_fourth;
+    case 3: return notifications_per_category_third;
+    case 4: return notifications_per_category_fifth == 1;
     default: return true;
     }
 }
 
-// A module was switched on / off. The GUI itself: the first time, show the key hint.
-// Others are counted, and announced together on the next tick.
 extern "C" void notifications_module_toggled_gui(ToggleEvt *h) {
     Module *module = h->mod;
     if ((void *)module == gui_module_descriptor) {
         if (!h->on) {
-            active_notification_count = 0;
             return;
         }
         unsigned char expected = 0;
         if (!__atomic_compare_exchange_n(&notifications_gui_hint_shown, &expected, 1, false, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST))
             return;
-        Note *note = push(NOTE_INFO);
-        log_fmt(note->text, 0x65, str_press_s_to_open_gui, mouse_button_name(ptr_to_gui_module_descriptor[0x1c / 4]));
+        char buf[128];
+        log_fmt(buf, sizeof(buf) - 1, str_press_s_to_open_gui, mouse_button_name(ptr_to_gui_module_descriptor[0x1c / 4]));
+        Starline_PushNotification(STARLINE_NOTE_INFO, "STARLINE", buf, 5.0f);
         return;
     }
-    if (!announced(module))
-        return;
+    if (!announced(module)) return;
     Recent *recent = h->on ? &notifications_last_enabled : &notifications_last_disabled;
     recent->name = module->name;
     recent->count += 1;
 }
 
-// tick: age the messages, drop expired ones, post the batched enable / disable messages
+// =========================================================================
+// Per-frame Tick: Age messages, drop expired, flush batched module toggles
+// =========================================================================
 extern "C" void notifications_tick_age_messages(TickHook *hook) {
     if (notifications_only_while_gui_open == 1 && !((unsigned char *)ptr_to_gui_module_descriptor)[0x14]) {
+        notif_lock();
+        g_notif_count = 0;
+        g_notif_head = 0;
         active_notification_count = 0;
+        notif_unlock();
         notifications_last_enabled.count = 0;
         notifications_last_disabled.count = 0;
         return;
     }
-    // The key hint used to be pushed only when the GUI module was switched on, so a player who
-    // never opened the window never learned the bind. Announce it once per session on the first
-    // HUD tick instead. The main menu counts: the window opens with the same key there, and that
-    // is exactly where a player looks for it. notifications_gui_hint_shown keeps the other
-    // producer (the GUI toggle in notifications_module_toggled_gui) from showing it twice.
+
     if (notifications_hint_done == 0) {
         notifications_hint_done = 1;
         unsigned char expected = 0;
         if (__atomic_compare_exchange_n(&notifications_gui_hint_shown, &expected, 1, false, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST)) {
-            Note *hint = push(NOTE_INFO);
-            log_fmt(hint->text, 0x65, str_press_s_to_open_gui, mouse_button_name(ptr_to_gui_module_descriptor[0x1c / 4]));
+            char buf[128];
+            log_fmt(buf, sizeof(buf) - 1, str_press_s_to_open_gui, mouse_button_name(ptr_to_gui_module_descriptor[0x1c / 4]));
+            Starline_PushNotification(STARLINE_NOTE_INFO, "STARLINE", buf, 5.0f);
         }
     }
-    unsigned long long n = active_notification_count;
-    while (n) {
-        if (!(notification_queue[notifications_head % 10].age > threshold_5_in_notifications))
-            break;
-        notifications_head += 1;
-        active_notification_count = --n;
-    }
+
     if (notifications_last_enabled.count) {
-        Note *note = push(NOTE_INFO);
+        char buf[128];
         if (notifications_last_enabled.count == 1)
-            log_fmt(note->text, 0x65, fmt_str_str, str_enabled_in_notifications, notifications_last_enabled.name);
+            log_fmt(buf, sizeof(buf) - 1, fmt_str_str, str_enabled_in_notifications, notifications_last_enabled.name);
         else
-            log_fmt(note->text, 0x65, str_s_u_mods, str_enabled_in_notifications, notifications_last_enabled.count);
+            log_fmt(buf, sizeof(buf) - 1, str_s_u_mods, str_enabled_in_notifications, notifications_last_enabled.count);
         notifications_last_enabled.count = 0;
-        n = active_notification_count;
+        Starline_PushNotification(STARLINE_NOTE_ENABLED, "STARLINE", buf, 0.0f);
     }
     if (notifications_last_disabled.count) {
-        Note *e = push(NOTE_INFO);
+        char buf[128];
         if (notifications_last_disabled.count == 1)
-            log_fmt(e->text, 0x65, fmt_str_str, str_disabled, notifications_last_disabled.name);
+            log_fmt(buf, sizeof(buf) - 1, fmt_str_str, str_disabled, notifications_last_disabled.name);
         else
-            log_fmt(e->text, 0x65, str_s_u_mods, str_disabled, notifications_last_disabled.count);
+            log_fmt(buf, sizeof(buf) - 1, str_s_u_mods, str_disabled, notifications_last_disabled.count);
         notifications_last_disabled.count = 0;
-        n = active_notification_count;
+        Starline_PushNotification(STARLINE_NOTE_DISABLED, "STARLINE", buf, 0.0f);
     }
-    if (!n)
-        return;
-    unsigned f = hook->flags;
-    hook->flags = f | 1;
+
     float dt = hook->dt;
-    unsigned char animating = 0;
-    for (unsigned long long i = notifications_head; n; i++, n--) {
-        Note *e = &notification_queue[i % 10];
-        float age = e->age + dt;
-        e->age = age;
-        animating |= (threshold_4_8 < (double)age) | ((double)age < threshold_0_2_in_notifications);
+    if (dt < 0.0f || dt > 0.2f) dt = 0.016f;
+    g_last_hud_dt = dt;
+
+    notif_lock();
+    // Age all active notifications and compact any expired entries (supports heterogeneous custom durations!)
+    int write_off = 0;
+    for (int i = 0; i < g_notif_count; i++) {
+        int idx = (g_notif_head + i) % MAX_INS_NOTIFS;
+        g_notifs[idx].age += dt;
+        if (g_notifs[idx].age < g_notifs[idx].duration) {
+            if (write_off != i) {
+                int dst = (g_notif_head + write_off) % MAX_INS_NOTIFS;
+                g_notifs[dst] = g_notifs[idx];
+            }
+            write_off++;
+        }
     }
-    if (animating & 1)
-        hook->flags = f | 3;
+    g_notif_count = write_off;
+    active_notification_count = (unsigned long long)g_notif_count;
+    int alive = g_notif_count;
+    notif_unlock();
+
+    if (alive > 0) {
+        // Keep HUD redrawing smoothly for countdown bar & slide animations
+        hook->flags |= 3;
+    }
 }
 
-// draw: slide-in boxes, one per message, coloured by kind
+// =========================================================================
+// Insomnia-Styled Adaptive HUD Notification Renderer
+// =========================================================================
+static InsCol notif_accent_for_kind(int kind) {
+    InsCol acc = get_speed_pair();
+    if (acc.r == 0.0f && acc.g == 0.0f && acc.b == 0.0f) acc = ins_pal::default_accent();
+    acc.a = 1.0f;
+    switch (kind) {
+    case STARLINE_NOTE_PROFILE:
+    case STARLINE_NOTE_ENABLED:   return ins_col(116, 212, 146, 255); // soft Insomnia mint green
+    case STARLINE_NOTE_DISABLED:  return ins_col(214, 102, 108, 255); // muted crimson
+    case STARLINE_NOTE_ERROR:
+    case STARLINE_NOTE_ANTICHEAT: return ins_col(236, 86, 92, 255);   // crisp alert red
+    case STARLINE_NOTE_IRC:       return acc;                         // ClickGUI lavender accent
+    case STARLINE_NOTE_BEDWARS:   return ins_col(238, 178, 84, 255);  // warm BedWars gold/amber
+    case STARLINE_NOTE_SKYWARS:   return ins_col(108, 206, 238, 255); // crisp SkyWars cyan
+    case STARLINE_NOTE_INFO:
+    default:                     return acc;
+    }
+}
+
 extern "C" void notifications_draw_slide_boxes(DrawHook *hook) {
-    if (!active_notification_count)
-        return;
     if (notifications_only_while_gui_open == 1 && !((unsigned char *)ptr_to_gui_module_descriptor)[0x14])
         return;
+
+    // Take quick snapshot under spinlock
+    InsNotif snap[MAX_INS_NOTIFS];
+    int count = 0;
+    notif_lock();
+    count = g_notif_count;
+    for (int i = 0; i < count; i++) {
+        snap[i] = g_notifs[(g_notif_head + i) % MAX_INS_NOTIFS];
+    }
+    notif_unlock();
+
+    if (count <= 0) return;
+
     Ui *window = hook->ui;
     void *nvg = window->dl;
-    nvg_FontSize(nvg, font_size_14_in_notifications);
-    float y = notification_top_margin;
-    const float x0 = notification_top_margin;
-    for (unsigned long long i = 0; i < active_notification_count; i++) {
-        Note *note = &notification_queue[(notifications_head + i) % 10];
-        double age = note->age;
-        float a = alpha_1_in_notifications;
-        if (divisor_0_2_in_notifications_a > age)
-            a = ease_curve((float)(age / divisor_0_2_in_notifications_a));
-        else if (age > threshold_4_8_in_notifications)
-            a = ease_curve((float)((offset_5_in_notifications - age) / divisor_0_2_in_notifications_a));
-        float alpha = alpha_1_in_notifications < a ? alpha_1_in_notifications : a;
-        nvg_GlobalAlpha(nvg, alpha);
-        float x = (alpha_1_in_notifications - alpha) * factor_neg_100 + x0;
-        void *d2 = window->dl;
-        Color c;
-        switch (note->kind) {
-        case 2: c = nvg_rgba_f(colour_level_0_866667_in_notifications, colour_level_0_278431_in_notifications, colour_level_0_278431_in_notifications, 1.0f); break;
-        case 1: { Color acc = get_speed_pair(); c = nvg_rgb_f(acc.r, acc.g, acc.b); break; }
-        case 0: c = nvg_rgba_f(colour_level_0_54902, colour_level_0_92549, colour_level_0_168627, 1.0f); break;
-        default: c = nvg_rgba_f(colour_level_0_866667_in_notifications, colour_level_0_866667_in_notifications, colour_level_0_866667_in_notifications, 1.0f); break;
+    float screen_w = (window->w > 200.0f) ? window->w : 960.0f;
+    float max_box_w = ins_clampf(screen_w * 0.44f, 240.0f, 410.0f);
+    float dt = g_last_hud_dt > 0.001f ? g_last_hud_dt : 0.016f;
+
+    // Minimalist Insomnia HUD notifications: clean 3-ring dark card, no left stripe, no boxed pill badge.
+    // Category prefix is shown inline as subtle accent-colored lowercase text only for IRC/BedWars/SkyWars/AntiCheat.
+    const float x0 = 10.0f;
+    float y_target = 10.0f;
+    const float gap = 5.0f;
+
+    nvg_Save(nvg);
+
+    for (int i = 0; i < count; i++) {
+        InsNotif &n = snap[i];
+        float dur = n.duration > 0.6f ? n.duration : 4.0f;
+        float age = n.age;
+
+        // Smooth ease-out cubic entrance (0.20s) & exit (0.24s)
+        float alpha = 1.0f;
+        float slide_x = 0.0f;
+        const float fade_in = 0.20f;
+        const float fade_out = 0.24f;
+        if (age < fade_in) {
+            float e = ins_ease_out_cubic(age / fade_in);
+            alpha = e;
+            slide_x = (1.0f - e) * -18.0f;
+        } else if (age > dur - fade_out) {
+            float rem = (dur - age) / fade_out;
+            float e = ins_ease_out_cubic(ins_clampf(rem, 0.0f, 1.0f));
+            alpha = e;
+            slide_x = (1.0f - e) * -14.0f;
         }
-        const char *text = note->text;
-        float w = nvg_text_bounds(d2, 0.0f, 0.0f, text, nullptr, nullptr) + offset_102;
-        Rect box = make_rect(x, y, w, 42.0f);
-        nvg_FillColor(d2, nvg_rgba_f(colour_level_0_0784314_in_notifications, colour_level_0_0784314_in_notifications, colour_level_0_0784314_in_notifications, 1.0f));
-        draw_rect_rounded(window, box, corner_radius_20_in_notifications);
-        Rect bar = make_rect(box.x + rect_extent_8_in_notifications, box.y + rect_extent_8_in_notifications, rect_extent_70, box.h + rect_extent_neg_16_in_notifications);
-        nvg_FillColor(d2, nvg_trans_rgba_f(c, colour_alpha_0_15_in_notifications));
-        draw_rect_rounded(window, bar, corner_radius_10_in_notifications);
-        nvg_FillColor(d2, c);
-        draw_text(window, bar, 1, 0, str_slinky_in_notifications);
-        Rect body = make_rect(bar.x + bar.w + rect_extent_8_in_notifications, box.y, box.w - bar.w + rect_extent_neg_16_in_notifications, box.h);
-        nvg_FillColor(d2, nvg_rgba_f(colour_level_0_866667_in_notifications, colour_level_0_866667_in_notifications, colour_level_0_866667_in_notifications, 1.0f));
-        draw_text(window, body, 0, 0, text);
-        y += alpha * factor_50_in_notifications;
+        if (alpha <= 0.01f) continue;
+
+        InsCol accent = notif_accent_for_kind(n.kind);
+
+        // Optional clean inline lowercase source label (only for IRC / BedWars / SkyWars / AntiCheat — no box!)
+        const char *prefix = nullptr;
+        switch (n.kind) {
+        case STARLINE_NOTE_IRC:       prefix = "irc"; break;
+        case STARLINE_NOTE_BEDWARS:   prefix = "bedwars"; break;
+        case STARLINE_NOTE_SKYWARS:   prefix = "skywars"; break;
+        case STARLINE_NOTE_ANTICHEAT: prefix = "anticheat"; break;
+        default:                     prefix = nullptr; break;
+        }
+
+        const float font_sz = 12.0f;
+        const float line_h = 16.0f;
+        const float pad_x = 10.0f;
+
+        float prefix_w = 0.0f;
+        if (prefix) {
+            nvg_FontSize(nvg, font_sz);
+            set_draw_color(window, 1);
+            prefix_w = nvg_text_bounds(nvg, 0.0f, 0.0f, prefix, 0, 0) + 7.0f;
+        }
+
+        float single_tw = ins_irc_measure_rich_line(window, n.text, font_sz);
+        float max_inline_text_w = max_box_w - pad_x * 2.0f - prefix_w;
+        bool multi_line = (single_tw > max_inline_text_w);
+
+        float box_w, box_h;
+        float text_x, text_y, text_max_w;
+
+        if (!multi_line) {
+            box_w = ins_clampf(ins_floorf(pad_x * 2.0f + prefix_w + single_tw + 2.0f), 84.0f, max_box_w);
+            box_h = 26.0f;
+            text_x = pad_x + prefix_w;
+            text_y = ins_floorf((box_h - 2.0f - line_h) * 0.5f);
+            text_max_w = box_w - text_x - pad_x + 4.0f;
+        } else {
+            box_w = max_box_w;
+            text_x = pad_x;
+            text_max_w = box_w - pad_x * 2.0f;
+            float body_h = ins_irc_layout_rich_text(window, n.text, 0.0f, 0.0f, text_max_w, font_sz, line_h,
+                                                    ins_pal::text(), accent, false);
+            if (body_h > line_h * 3.0f) body_h = line_h * 3.0f;
+            text_y = prefix ? 21.0f : 6.0f;
+            box_h = ins_floorf(text_y + body_h + 7.0f);
+        }
+
+        // Smoothly ease Y stack position so expiring cards glide upward cleanly
+        float draw_y = y_target;
+        if (!n.y_init) {
+            n.y_vis = y_target;
+            n.y_init = true;
+        } else {
+            n.y_vis = ins_ease_dt(n.y_vis, y_target, dt, 16.0f);
+            draw_y = n.y_vis;
+        }
+        notif_lock();
+        if (i < g_notif_count) {
+            int idx = (g_notif_head + i) % MAX_INS_NOTIFS;
+            g_notifs[idx].y_vis = n.y_vis;
+            g_notifs[idx].y_init = true;
+        }
+        notif_unlock();
+
+        float bx = ins_floorf(x0 + slide_x);
+        float by = ins_floorf(draw_y);
+
+        nvg_GlobalAlpha(nvg, alpha);
+
+        // 1. Soft drop shadow + exact Insomnia 3-ring dark border shell
+        ins_drop_shadow(nvg, bx, by, box_w, box_h, 4.0f, 10.0f, 0.45f * alpha);
+        ins_ring(nvg, bx, by, box_w, box_h, 4.0f,
+                 ins_pal::border_dark(), ins_pal::border_light(), ins_pal::window_bg());
+
+        // 2. Optional clean inline source label (plain accent text, zero box/border)
+        if (prefix) {
+            nvg_FontSize(nvg, font_sz);
+            nvg_FillColor(nvg, &accent);
+            float py = multi_line ? (by + 4.0f) : (by + text_y);
+            draw_text(window, InsRect{bx + pad_x, py, prefix_w, line_h}, 0, 1, prefix);
+        }
+
+        // 3. Adaptive body text (supports UTF-8, official Google Noto Color Emoji & @mention highlight)
+        nvg_Save(nvg);
+        nvg_IntersectScissor(nvg, bx + text_x - 2.0f, by + 2.0f, text_max_w + 4.0f, box_h - 5.0f);
+        InsCol text_col = ins_col(218, 218, 226, 255);
+        ins_irc_layout_rich_text(window, n.text, bx + text_x, by + text_y, text_max_w,
+                                 font_sz, line_h, text_col, accent, true);
+        nvg_Restore(nvg);
+
+        // 4. Subtle 1px bottom countdown line
+        float remain = ins_clampf(1.0f - (age / dur), 0.0f, 1.0f);
+        float pb_w = (box_w - 6.0f) * remain;
+        if (pb_w > 1.0f) {
+            ins_fill_rect(nvg, bx + 3.0f, by + box_h - 2.5f, pb_w, 1.0f, ins_scale_col(accent, 0.95f, 0.78f), 0.0f);
+        }
+
+        y_target += alpha * (box_h + gap);
     }
-    nvg_GlobalAlpha(nvg, alpha_1_in_notifications);
+
+    nvg_Restore(nvg);
 }

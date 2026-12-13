@@ -70,10 +70,11 @@ GUI callback; the six engine-only modules are listed at the end.
 | Fast Place | [fast_place.h](../src/logic/block/fast_place.h) | cb, reg, aux | Allows placing blocks faster. |
 | Ghost Hand | [ghost_hand.h](../src/logic/block/ghost_hand.h) | cb, reg | Allows interacting with blocks through entities. |
 
-### Utility (16)
+### Utility (17)
 
 | module | file | functions | description |
 |---|---|---|---|
+| Anti Cheat | [anti_cheat.h](../src/logic/utility/anti_cheat.h) | cb, reg | Detects cheaters on the server. |
 | Anti Bot | [anti_bot.h](../src/logic/utility/anti_bot.h) | cb, reg | Ignores NPCs for specific modules. |
 | Auto Pot | [auto_pot.h](../src/logic/utility/auto_pot.h) | cb, reg | Uses healing potions for you. |
 | Auto Rod | [auto_rod.h](../src/logic/utility/auto_rod.h) | cb, reg | Throws your fishing rod for you. |

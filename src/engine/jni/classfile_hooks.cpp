@@ -1,7 +1,7 @@
 // JNI bridge 0x22000
 // cflags: /Ob1 /clang:-fno-slp-vectorize
-#include "slinky/engine.h"
-#include "slinky/jcall.h"
+#include "starline/engine.h"
+#include "starline/jcall.h"
 struct Rot { float yaw, pitch; };
 struct Vec3 { double x, y, z; };
 
@@ -137,7 +137,7 @@ extern "C" jobject java_get_minecraft_render_manager(Jvm *jvm, jobject minecraft
     return java_get_render_manager_instance(jvm, minecraft);
 }
 
-// ---- ClassFileLoadHook: rewrite the classes listed in the hook table, injecting "SlinkyHooks13"
+// ---- ClassFileLoadHook: rewrite the classes listed in the hook table, injecting "StarlineHooks13"
 struct MethodKey { char b[32]; };
 struct MethodPat { long long a, b; };
 struct HookTab { char padding_00[0x18]; MethodPat *pats; unsigned long long n; };
@@ -149,11 +149,11 @@ extern "C" unsigned char classfile_hooks_1_while_hooks_are_installed;         //
 extern "C" unsigned char classfile_hooks_world_client_pending = 0;             // WorldClient retransform skipped at install on Java 9+
 extern "C" unsigned char classfile_hooks_world_client_patched = 0;             // ... and has since been applied
 extern "C" unsigned char java_natives_frame_client_shutting_down_natives_check; // the client is unloading: the transformer must go inert
-extern "C" void slinky_logf(const char *fmt, ...);
+extern "C" void starline_logf(const char *fmt, ...);
 static unsigned char g_disarming;             // 1 while remove_class_hooks restores the original bytecode (atomic)
 extern "C" HookCls hooked_class_minecraft, hooked_class_entity_renderer, hooked_class_render_manager, hooked_class_renderer_living_entity, hooked_class_render_player,
     hooked_class_net_handler_play_client, hooked_class_world_client, hooked_class_entity, hooked_class_entity_living_base;
-extern "C" const char str_slinkyhooks13[];         // "SlinkyHooks13"
+extern "C" const char str_starlinehooks13[];         // "StarlineHooks13"
 FN(bool, compare_member_name, (MethodKey left, MethodPat right));
 struct HookTable; struct CP; struct RBuf22; struct WBuf22;
 FN(int, rewrite_instruction, (HookTable *t, CP *constant_pool, RBuf22 *in, WBuf22 *out));   // instruction patcher (below)
@@ -176,9 +176,9 @@ extern "C" int match_method(HookTab *t, MethodKey *k, void **outFn, MethodPat **
             break;
         }
         unsigned long long na = (unsigned long long)p->a, da = (unsigned long long)p->b;
-        if (pat_logs < 12) { pat_logs++; slinky_logf("patcmp: i=%llu name=%p desc=%p", i, p->a, p->b); }
+        if (pat_logs < 12) { pat_logs++; starline_logf("patcmp: i=%llu name=%p desc=%p", i, p->a, p->b); }
         if (na < 0x10000 || da < 0x10000) {
-            slinky_logf("patcmp: bad pattern name=%llx desc=%llx (skipped)", na, da);
+            starline_logf("patcmp: bad pattern name=%llx desc=%llx (skipped)", na, da);
             continue;
         }
         if (compare_member_name(*k, *p)) {
@@ -210,16 +210,16 @@ extern "C" void class_file_load_hook(JvmtiEnv_ **jvmti, JNIEnv *env, jclass rede
 #undef TRY
     return;
 found:
-    slinky_logf("classhook-seen: %s", name ? name : "?");
+    starline_logf("classhook-seen: %s", name ? name : "?");
     unsigned char *buf = nullptr;
     int outLen;
     __atomic_store_n(&classfile_hooks_sites_rewritten, 0, __ATOMIC_RELAXED);
-    int err = rewrite_class_file(data, len, &buf, &outLen, str_slinkyhooks13, pctx->data, pctx->len, (void *)match_method, pctx);
+    int err = rewrite_class_file(data, len, &buf, &outLen, str_starlinehooks13, pctx->data, pctx->len, (void *)match_method, pctx);
     long sites = __atomic_load_n(&classfile_hooks_sites_rewritten, __ATOMIC_RELAXED);
     if (err == 0)
-        slinky_logf("classhook: %s sites=%ld %d->%d", name ? name : "?", sites, len, outLen);
+        starline_logf("classhook: %s sites=%ld %d->%d", name ? name : "?", sites, len, outLen);
     else
-        slinky_logf("classhook: %s sites=%ld err=%d", name ? name : "?", sites, err);
+        starline_logf("classhook: %s sites=%ld err=%d", name ? name : "?", sites, err);
     if (err == 0) {
         unsigned char *mem = nullptr;
         JvmtiAllocate alloc = (JvmtiAllocate)(*jvmti)->fn[45];
@@ -253,12 +253,24 @@ extern "C" jobject java_call_minecraft_add_scheduled_task(Jvm *jvm, void *minecr
 // back, gives the capabilities up and drops the global ref of the transformer class. Errors are JVMTI error + 12000.
 struct JvmtiTable { void *fn[160]; };
 typedef int (*JvmtiSetEventMode)(JvmtiTable **, int mode, int event, void *thread, ...);
+typedef int (*JvmtiSetCallbacks)(JvmtiTable **, const void *callbacks, int size);
+typedef int (*JvmtiDisposeEnv)(JvmtiTable **);
 typedef int (*JvmtiRetransform)(JvmtiTable **, int count, jclass *classes);
 typedef int (*JvmtiRelinquish)(JvmtiTable **, const void *caps);
 #define JVMTI(env, idx, T) ((T)(*(env))->fn[idx])
+
+extern "C" void dispose_jvmti_env(void *jvmti_env) {
+    if (!jvmti_env) return;
+    JvmtiTable **jvmti = (JvmtiTable **)jvmti_env;
+    char empty_cb[0x138] = {};
+    JVMTI(jvmti, 1, JvmtiSetEventMode)(jvmti, 0 /* JVMTI_DISABLE */, 0x36 /* CLASS_FILE_LOAD_HOOK */, 0);
+    JVMTI(jvmti, 121, JvmtiSetCallbacks)(jvmti, empty_cb, (int)sizeof(empty_cb));
+    int derr = JVMTI(jvmti, 126, JvmtiDisposeEnv)(jvmti);
+    starline_logf("jvmti: DisposeEnvironment err=%d", derr);
+}
 extern "C" unsigned char classfile_hooks_1_while_hooks_are_installed;       // 1 while the hooks are installed
 extern "C" jobject classfile_hooks_global_ref_transformer_class;              // global ref of the transformer class
-extern "C" const char ptr_to_hook_installer_class_file_slinkyhooks13[];        // JVMTI capabilities that were added
+extern "C" const char ptr_to_hook_installer_class_file_starlinehooks13[];        // JVMTI capabilities that were added
 #define JVMTI_CHECK(call)                       \
     do {                                        \
         int check_error = (call);               \
@@ -278,10 +290,10 @@ extern "C" int retransform_pending_world_client(void *jvmti_env) {
     JvmtiTable **jvmti = (JvmtiTable **)jvmti_env;
     int transform_error = JVMTI(jvmti, 151, JvmtiRetransform)(jvmti, 1, &one);
     if (transform_error) {
-        slinky_logf("classhooks: deferred WorldClient retransform err=%d", transform_error);
+        starline_logf("classhooks: deferred WorldClient retransform err=%d", transform_error);
     } else {
         __atomic_store_n(&classfile_hooks_world_client_patched, 1, __ATOMIC_SEQ_CST);
-        slinky_logf("classhooks: deferred WorldClient retransform ok");
+        starline_logf("classhooks: deferred WorldClient retransform ok");
     }
     return transform_error;
 }
@@ -296,7 +308,7 @@ extern "C" int remove_class_hooks(JNIEnv *env, JvmtiTable **jvmti) {
     __atomic_store_n(&g_disarming, 1, __ATOMIC_SEQ_CST);
     if (!__sync_bool_compare_and_swap(&classfile_hooks_1_while_hooks_are_installed, 1, 0)) {
         __atomic_store_n(&g_disarming, 0, __ATOMIC_SEQ_CST);
-        // A failed install may still have defined SlinkyHooks13 and kept its global ref.
+        // A failed install may still have defined StarlineHooks13 and kept its global ref.
         if (env && classfile_hooks_global_ref_transformer_class) {
             (*env)->DeleteGlobalRef(env, classfile_hooks_global_ref_transformer_class);
             classfile_hooks_global_ref_transformer_class = 0;
@@ -323,7 +335,12 @@ extern "C" int remove_class_hooks(JNIEnv *env, JvmtiTable **jvmti) {
         if (restore_world_client) __atomic_store_n(&classfile_hooks_world_client_patched, 0, __ATOMIC_SEQ_CST);
     }
     __atomic_store_n(&g_disarming, 0, __ATOMIC_SEQ_CST);
-    JVMTI_CHECK(JVMTI(jvmti, 142, JvmtiRelinquish)(jvmti, ptr_to_hook_installer_class_file_slinkyhooks13));
+    // Clear all event callbacks so this JVMTI environment retains zero function pointers into our DLL.
+    {
+        char empty_cb[0x138] = {};
+        JVMTI(jvmti, 121, JvmtiSetCallbacks)(jvmti, empty_cb, (int)sizeof(empty_cb));
+    }
+    JVMTI_CHECK(JVMTI(jvmti, 142, JvmtiRelinquish)(jvmti, ptr_to_hook_installer_class_file_starlinehooks13));
     err = 0;
 out:
     __atomic_store_n(&g_disarming, 0, __ATOMIC_SEQ_CST);
@@ -334,10 +351,15 @@ out:
         }
         classfile_hooks_global_ref_transformer_class = 0;
     }
-    if (!err) __atomic_store_n(&classfile_hooks_world_client_pending, 0, __ATOMIC_SEQ_CST);
+    if (!err) {
+        __atomic_store_n(&classfile_hooks_world_client_pending, 0, __ATOMIC_SEQ_CST);
+        // Dispose the JVMTI environment completely so zero JVMTI state remains in the JVM on unload/re-inject.
+        int derr = JVMTI(jvmti, 126, JvmtiDisposeEnv)(jvmti);
+        starline_logf("disarm: DisposeEnvironment err=%d", derr);
+    }
     // A failed step leaves the client resident (the unload sequence cancels on errors): re-arm the flag
     // so the next click gets a whole new pass. Retransform is idempotent, so resuming is safe.
-    slinky_logf("disarm: err=%d", err);
+    starline_logf("disarm: err=%d", err);
     if (err) __sync_bool_compare_and_swap(&classfile_hooks_1_while_hooks_are_installed, 0, 1);
     return err;
 }
@@ -345,7 +367,7 @@ out:
 // ---- class-file patcher: rewrites a call/field instruction that matches a hook entry into `invokestatic hook` ----
 // Instruction callback of the class transformer (rewrite_span/copy_methods_table_constant_pool `pick`). `t` lists the hooks; each has the
 // owner class, member name + descriptor to catch, the kind of instruction and where its new Methodref index is.
-#include "slinky/classfile.h"
+#include "starline/classfile.h"
 struct RBuf22 { const unsigned char *p, *end; };
 struct WBuf22 { unsigned char *p, *end; };
 struct HookEnt { const char *cls; const char *name, *desc; int kind; int padding_1c; unsigned short *ref; };   // 0x28
@@ -386,9 +408,9 @@ extern "C" int rewrite_instruction(HookTable *t, CP *cp, RBuf22 *in, WBuf22 *out
         if (compare_utf8_local(ref.cls, h->cls) != 0) continue;
         unsigned long long np = (unsigned long long)h->name, dp = (unsigned long long)h->desc;
         static int site_logs;
-        if (site_logs < 30) { site_logs++; slinky_logf("sitecmp: cls=%s kind=%d name=%p desc=%p", h->cls, h->kind, h->name, h->desc); }
+        if (site_logs < 30) { site_logs++; starline_logf("sitecmp: cls=%s kind=%d name=%p desc=%p", h->cls, h->kind, h->name, h->desc); }
         if (np < 0x10000 || dp < 0x10000) {
-            slinky_logf("sitecmp: bad site name=%llx desc=%llx (skipped)", np, dp);
+            starline_logf("sitecmp: bad site name=%llx desc=%llx (skipped)", np, dp);
             continue;
         }
         if (!compare_member_name_local(ref.nt, MemberName{h->name, h->desc})) continue;

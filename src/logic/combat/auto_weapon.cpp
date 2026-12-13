@@ -6,7 +6,7 @@
 //
 // Callback (descriptor slot +0x1d8):
 //   auto_weapon_on_inventory_tick  every tick
-#include "slinky/engine.h"
+#include "starline/engine.h"
 
 // ---- settings ----
 extern "C" float auto_weapon_activation_time_value;               // "activation_time"

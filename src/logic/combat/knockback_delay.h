@@ -3,7 +3,7 @@
 // functions: gui knockback_delay_gui, register knockback_delay_register, status knockback_delay_status
 // implementation: src/logic/combat/knockback_delay.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 S(str_main_in_knockback_delay); // "Main"
 S(str_conditions_in_knockback_delay); // "Conditions"

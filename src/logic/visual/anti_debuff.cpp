@@ -5,7 +5,7 @@
 //
 // Callback (descriptor slot +0x168):
 //   anti_debuff_on_late_tick  every tick
-#include "slinky/engine.h"
+#include "starline/engine.h"
 
 // ---- settings ----
 extern "C" unsigned char anti_debuff_blindness_value;   // "blindness"

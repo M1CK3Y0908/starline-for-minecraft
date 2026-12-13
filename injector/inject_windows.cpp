@@ -164,14 +164,14 @@ std::string NativeLogPath() {
     if (!n) return {};
     std::string dir(temp, n);
     if (!dir.empty() && dir.back() != '\\' && dir.back() != '/') dir += '\\';
-    // The client logs to %TEMP%\slinky-<pid>\slinky-native.log; the exact folder is
+    // The client logs to %TEMP%\starline-<pid>\starline-native.log; the exact folder is
     // per process, so the caller is pointed at the parent instead of a wrong file.
-    return dir + "slinky-<pid>\\slinky-native.log";
+    return dir + "starline-<pid>\\starline-native.log";
 }
 
 std::string NativeLogPathFor(unsigned long pid) {
-    // The native client appends every line to %TEMP%\slinky.log: src/platform/win/entry.cpp
-    // uses GetTempPathW + "slinky.log" with FILE_APPEND_DATA and no per-process folder.
+    // The native client appends every line to %TEMP%\starline.log: src/platform/win/entry.cpp
+    // uses GetTempPathW + "starline.log" with FILE_APPEND_DATA and no per-process folder.
     // The earlier per-pid guess never existed on disk, so reading the startup status
     // back always ended in the timeout. The pid stays in the signature because callers
     // think in terms of a target; the file itself is shared.
@@ -181,7 +181,7 @@ std::string NativeLogPathFor(unsigned long pid) {
     if (!n) return {};
     std::string dir(temp, n);
     if (!dir.empty() && dir.back() != '\\' && dir.back() != '/') dir += '\\';
-    return dir + "slinky.log";
+    return dir + "starline.log";
 }
 
 // ---- bundled client library ----
@@ -215,13 +215,13 @@ std::string ExtractBundledLibrary(std::string &error) {
     }
     // One folder per injector run, so two games can be served without their extracted
     // copies colliding, and so a stale copy never gets loaded.
-    std::string directory = std::string(temp) + "slinky-" + std::to_string(GetCurrentProcessId());
+    std::string directory = std::string(temp) + "starline-" + std::to_string(GetCurrentProcessId());
     if (!CreateDirectoryA(directory.c_str(), nullptr) && GetLastError() != ERROR_ALREADY_EXISTS) {
         error = describe_error("Creating a temporary folder", GetLastError());
         return {};
     }
 
-    std::string path = directory + "\\SlinkyNative.dll";
+    std::string path = directory + "\\StarlineNative.dll";
     HANDLE file = CreateFileA(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
                               FILE_ATTRIBUTE_NORMAL, nullptr);
     if (file == INVALID_HANDLE_VALUE) {
@@ -389,7 +389,7 @@ bool Inject(unsigned long pid, const std::string &library, const LogFn &log) {
     // Loading it twice would start a second client inside the same JVM. The reference
     // launcher refuses this and so does this injector.
     if (IsLibraryLoaded(pid, narrow(wide_library))) {
-        log("SlinkyNative is already loaded in PID " + std::to_string(pid) + ".");
+        log("StarlineNative is already loaded in PID " + std::to_string(pid) + ".");
         return false;
     }
 

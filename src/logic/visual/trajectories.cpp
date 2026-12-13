@@ -9,9 +9,9 @@
 //   trajectories_disable  switched off: free the entity lists
 //   trajectories_tick     every tick: simulate the flight
 //   trajectories_render   every frame: draw the path and the hit box
-#include "slinky/engine.h"
-#include "slinky/jids.h"
-extern "C" void slinky_logf(const char *fmt, ...);
+#include "starline/engine.h"
+#include "starline/jids.h"
+extern "C" void starline_logf(const char *fmt, ...);
 
 struct Vec3 { double x, y, z; };
 struct Rot { float yaw, pitch; };
@@ -169,7 +169,7 @@ extern "C" void trajectories_tick(Hook *hook) {
     }
     {
         static int sim_logged;
-        if (!sim_logged) { sim_logged = 1; slinky_logf("traj: simulating item=%d pearl=%d thrown=%d", item_id, pearl, thrown); }
+        if (!sim_logged) { sim_logged = 1; starline_logf("traj: simulating item=%d pearl=%d thrown=%d", item_id, pearl, thrown); }
         Rot rot = get_entity_rotation(ctx->jvm, ctx->player);
         Vec3 position = java_get_entity_pos_x(ctx->jvm, ctx->player);
         Vec3 pt, vel;
@@ -235,7 +235,7 @@ extern "C" void trajectories_tick(Hook *hook) {
 none:
     if (why != last_why) {
         last_why = why;
-        slinky_logf("traj: tick idle why=%d item=%d", why, item_id);
+        starline_logf("traj: tick idle why=%d item=%d", why, item_id);
     }
     trajectories_path_length = 0;
 }
@@ -244,7 +244,7 @@ extern "C" void trajectories_render(RenderEvt *h) {
     static int render_logged;
     if (!render_logged) {
         render_logged = 1;
-        slinky_logf("traj: first render call path=%d", trajectories_path_length);
+        starline_logf("traj: first render call path=%d", trajectories_path_length);
     }
     if (!trajectories_path_length)
         return;

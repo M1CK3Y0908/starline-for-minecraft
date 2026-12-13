@@ -1,0 +1,14 @@
+[package]
+name = "starline-injector"
+version = "1.0.8"
+edition = "2021"
+authors = ["Starline Team"]
+
+[dependencies]
+slint = "1.19"
+chrono = "0.4"
+image = { version = "0.25", default-features = false, features = ["png"] }
+
+[build-dependencies]
+slint-build = "1.19"
+cc = "1.0"

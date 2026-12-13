@@ -3,7 +3,7 @@
 // functions: gui auto_soup_gui, register auto_soup_register
 // implementation: src/logic/utility/auto_soup.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 S(str_maximum_health); // "Maximum health"
 S(str_delays); // "Delays"

@@ -1,4 +1,4 @@
-#include "slinky/engine.h"
+#include "starline/engine.h"
 FN(void *, java_potion_potion_types, (void *jvm, int id));
 FN(void *, java_call_entity_living_base_get_active_potion_effect, (void *jvm, void *entity_living_base, void *effect));
 FN(void, java_set_potion_effect_duration, (void *jvm, void *effect, int value));

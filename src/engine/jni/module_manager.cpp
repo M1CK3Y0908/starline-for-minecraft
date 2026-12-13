@@ -1,7 +1,7 @@
 // 0x28000: module manager - per-event handler lists, dispatch, small item helpers
 // cflags: /Ob1 /clang:-fno-slp-vectorize -mllvm -switch-to-lookup=false
-#include "slinky/engine.h"
-#include "slinky/jcall.h"
+#include "starline/engine.h"
+#include "starline/jcall.h"
 extern "C" char gui_module_descriptor[];   // the client window itself, kept out of the module card list
 typedef void (*Handler)(void *event);
 struct Module;
@@ -15,11 +15,12 @@ struct Mgr {
     void (*set308)(void *mod, int v);   // +0x308
 };
 // The manager lives in a fixed 784-byte block of the data image, so the deferred enable
-// batch cannot be stored inside it; it is file-local instead.
-static Module *deferred_enable[0x43];
+// batch and extra category buckets (cat >= 5, e.g. cat 5 = Environment) are file-local.
+static Reg extra_cat_env;
+static Module *deferred_enable[0x80];
 static unsigned long long deferred_enable_n;
 // Same for disables: a batch queued on the main menu still owes its release_owner call.
-static Module *deferred_disable[0x43];
+static Module *deferred_disable[0x80];
 static unsigned long long deferred_disable_n;
 // Merge a batch into the deferred queue instead of replacing it. Loading two profiles from the
 // main menu queues two batches in consecutive frames, and the second used to overwrite the first:
@@ -29,7 +30,7 @@ static unsigned long long deferred_disable_n;
 static void defer_append(Module **queue, unsigned long long *count, Module *mod) {
     for (unsigned long long i = 0; i < *count; i++)
         if (queue[i] == mod) return;
-    if (*count >= 0x43) return;
+    if (*count >= 0x80) return;
     queue[(*count)++] = mod;
 }
 struct HSlot { Handler f; void *x; };
@@ -40,6 +41,32 @@ extern "C" void dispatch_event(Mgr *manager, unsigned *e) {
     if (type >= 27) return;
     Handler *h = manager->lists[type];
     for (Handler f = *h; f; f = *++h) f(e);
+}
+// Filtered dispatch for Stream Proof: only_env=1 runs Environment (cat == 5) modules on MC's
+// native framebuffer; only_env=0 runs all non-Environment (cat != 5) modules on the offscreen FBO.
+extern "C" void dispatch_event_filtered(Mgr *manager, unsigned *e, unsigned char only_env) {
+    unsigned type = *e;
+    if (type >= 27) return;
+    Reg *r = &manager->reg[type];
+    bool want_env = (only_env != 0);
+    for (unsigned long long i = 0; i < r->n; i++) {
+        Module *mod = r->list[i];
+        if (mod->enabled == 1 && mod->h[type].f && ((mod->cat == 5) == want_env)) {
+            mod->h[type].f(e);
+        }
+    }
+}
+extern "C" bool has_event_handlers_filtered(Mgr *manager, unsigned type, unsigned char only_env) {
+    if (type >= 27) return false;
+    Reg *r = &manager->reg[type];
+    bool want_env = (only_env != 0);
+    for (unsigned long long i = 0; i < r->n; i++) {
+        Module *mod = r->list[i];
+        if (mod->enabled == 1 && mod->h[type].f && ((mod->cat == 5) == want_env)) {
+            return true;
+        }
+    }
+    return false;
 }
 extern "C" bool is_event_handled(Mgr *manager, unsigned type) {
     if (type >= 27) return true;
@@ -296,30 +323,59 @@ FN(void *, libc_calloc, (unsigned long long n, unsigned long long size));  // ca
 FN(void *, libc_memcpy_alt, (void *dest, const void *src, unsigned long long n));  // memcpy
 FN(void, libc_qsort, (void *base, unsigned long long n, unsigned long long size, int (*cmp)(const void *, const void *)));   // qsort
 extern "C" Module *const ptr_to_aim_assist_module_descriptor[0x43];
+extern "C" Module anti_cheat_module_descriptor;
+extern "C" Module auto_who_module_descriptor;
+extern "C" Module bed_wars_module_descriptor;
+extern "C" Module sky_wars_module_descriptor;
+extern "C" Module bed_esp_module_descriptor;
+extern "C" Module ambience_module_descriptor;
+extern "C" Module fullbright_module_descriptor;
+extern "C" Module custom_fog_module_descriptor;
+extern "C" Module kill_effects_module_descriptor;
+enum { ORIGINAL_MODULE_COUNT = 0x43, TOTAL_MODULE_COUNT = 0x4c };
 extern "C" unsigned module_manager_count;
 FN(int, compare_module_slots, (const void *left, const void *right));
+extern "C" Reg *module_manager_get_category(Mgr *manager, unsigned cat) {
+    if (!manager) return 0;
+    if (cat < 5) return &manager->cat[cat];
+    if (cat == 5) return &extra_cat_env;
+    return 0;
+}
 extern "C" int create_module_manager(Mgr *manager, void (*setter)(void *mod, int v)) {
     libc_memset(manager->cat, 0, 0x300);
-    manager->count = 0x43;
-    manager->mods = (Module **)libc_calloc(0x43, 8);
+    extra_cat_env.list = 0;
+    extra_cat_env.n = 0;
+    manager->count = TOTAL_MODULE_COUNT;
+    manager->mods = (Module **)libc_calloc(TOTAL_MODULE_COUNT, 8);
     if (!manager->mods) return 0x3ed;
     libc_memcpy_alt(manager->mods, ptr_to_aim_assist_module_descriptor, 0x218);
+    manager->mods[ORIGINAL_MODULE_COUNT]     = &anti_cheat_module_descriptor;
+    manager->mods[ORIGINAL_MODULE_COUNT + 1] = &auto_who_module_descriptor;
+    manager->mods[ORIGINAL_MODULE_COUNT + 2] = &bed_wars_module_descriptor;
+    manager->mods[ORIGINAL_MODULE_COUNT + 3] = &sky_wars_module_descriptor;
+    manager->mods[ORIGINAL_MODULE_COUNT + 4] = &bed_esp_module_descriptor;
+    manager->mods[ORIGINAL_MODULE_COUNT + 5] = &ambience_module_descriptor;
+    manager->mods[ORIGINAL_MODULE_COUNT + 6] = &fullbright_module_descriptor;
+    manager->mods[ORIGINAL_MODULE_COUNT + 7] = &custom_fog_module_descriptor;
+    manager->mods[ORIGINAL_MODULE_COUNT + 8] = &kill_effects_module_descriptor;
 #pragma clang loop unroll(disable)
-    for (unsigned long long i = 0; i != 0x43; i++) {
-        Module *mod = ptr_to_aim_assist_module_descriptor[i];
-        *(unsigned long long *)((char *)manager + 0x18 + ((unsigned long long)mod->cat << 4)) += 1;
+    for (unsigned long long i = 0; i != TOTAL_MODULE_COUNT; i++) {
+        Module *mod = manager->mods[i];
+        Reg *cr = module_manager_get_category(manager, mod->cat);
+        if (cr) cr->n += 1;
         for (unsigned t = 0; t < 27; t++)
             if (mod->h[t].f) manager->reg[t].n++;
     }
-    for (int c = 0; c < 5; c++) {
-        unsigned long long n = manager->cat[c].n;
+    for (unsigned c = 0; c < 6; c++) {
+        Reg *cr = module_manager_get_category(manager, c);
+        unsigned long long n = cr->n;
         if (n) {
-            manager->cat[c].list = (Module **)libc_calloc(n, 8);
-            if (!manager->cat[c].list) return 0x3ed;
+            cr->list = (Module **)libc_calloc(n, 8);
+            if (!cr->list) return 0x3ed;
         } else {
-            manager->cat[c].list = 0;   // empty category: calloc(0) is implementation-defined
+            cr->list = 0;   // empty category: calloc(0) is implementation-defined
         }
-        manager->cat[c].n = 0;
+        cr->n = 0;
     }
 #pragma clang loop unroll(disable)
     for (int t = 0; t < 27; t++) {
@@ -334,17 +390,19 @@ extern "C" int create_module_manager(Mgr *manager, void (*setter)(void *mod, int
         if (!manager->lists[t]) return 0x3ed;
         manager->reg[t].n = 0;
     }
-    manager->en_list = (Module **)libc_calloc(0x43, 8);
+    manager->en_list = (Module **)libc_calloc(TOTAL_MODULE_COUNT, 8);
     if (!manager->en_list) return 0x3ed;
-    manager->dis_list = (Module **)libc_calloc(0x43, 8);
+    manager->dis_list = (Module **)libc_calloc(TOTAL_MODULE_COUNT, 8);
     if (!manager->dis_list) return 0x3ed;
 #pragma clang loop unroll(disable)
-    for (unsigned long long i = 0; i != 0x43; i++) {
-        Module *mod = ptr_to_aim_assist_module_descriptor[i];
-        Reg *cr = &manager->cat[mod->cat];
-        unsigned long long cn = cr->n;
-        cr->list[cn] = mod;
-        cr->n = cn + 1;
+    for (unsigned long long i = 0; i != TOTAL_MODULE_COUNT; i++) {
+        Module *mod = manager->mods[i];
+        Reg *cr = module_manager_get_category(manager, mod->cat);
+        if (cr && cr->list) {
+            unsigned long long cn = cr->n;
+            cr->list[cn] = mod;
+            cr->n = cn + 1;
+        }
         for (unsigned t = 0; t < 27; t++)
             if (mod->h[t].f) {
                 unsigned long long rn = manager->reg[t].n;
@@ -381,7 +439,7 @@ extern "C" bool queue_module_toggle(Mgr *module_manager, Module *module, unsigne
         list = &module_manager->dis_list;
     }
     unsigned long long *n = (unsigned long long *)(list + 1);
-    if (*n >= 0x43) return false;   // en_list/dis_list capacity
+    if (*n >= TOTAL_MODULE_COUNT) return false;   // en_list/dis_list capacity
     (*list)[(*n)++] = module;
     return true;
 }
@@ -420,6 +478,8 @@ FN(void, libc_free, (void *ptr));
 extern "C" void destroy_module_manager(Mgr *manager) {
     RELEASE(manager->mods);
     for (int i = 0; i < 5; i++) RELEASE(manager->cat[i].list);
+    RELEASE(extra_cat_env.list);
+    extra_cat_env.n = 0;
 #pragma clang loop unroll(disable)
     for (int i = 0; i < 27; i++) RELEASE(manager->reg[i].list);
 #pragma clang loop unroll(disable)

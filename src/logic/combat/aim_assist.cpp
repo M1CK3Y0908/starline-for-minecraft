@@ -13,8 +13,8 @@
 //   aim_assist_frame                 every frame: turn towards the aim point
 //   aim_assist_apply_frame_rotation  helper: one frame of turning (deadzone, speed, randomness)
 //   aim_assist_test_entity_updating  helper: check one player, and keep it if it is the best so far
-#include "slinky/engine.h"
-#include "slinky/jids.h"
+#include "starline/engine.h"
+#include "starline/jids.h"
 
 struct Vec3 { double x, y, z; };
 struct Rot { float yaw, pitch; };
@@ -73,10 +73,17 @@ extern "C" unsigned long long aim_assist_tie_break_counter;
 extern "C" char aim_assist_rng_states[], aim_assist_rng_states_second[], aim_assist_rng_states_third[], aim_assist_rng_states_fourth[], aim_assist_rng_states_fifth[];   // random walk states
 
 // ---- game / engine functions ----
+extern "C" bool bridge_assist_holds_rotation(void);
+extern "C" unsigned char free_look_active;
+extern "C" Rot free_look_saved_camera;
 FN(unsigned char, update_rotation_priority_peak, (int ms));     // may this module control the rotation?
 FN(unsigned char, is_silent_rotation_active, ());
+FN(Rot, get_silent_rotation, ());                                // live local camera rotation while silent is active
 FN(Rot, get_render_rotation, ());                                // where the player really looks
 FN(Rot, get_silent_rotation_offset, ());
+FN(void *, get_game_settings, (void *jvm, void *object));
+FN(void *, java_get_game_settings_attack_key, (void *jvm, void *game_settings));
+FN(unsigned char, java_get_key_binding_key_code, (void *jvm, void *key_binding));
 FN(Rot, get_entity_rotation, (void *jvm, void *entity));
 FN(Rot, rot_add, (Rot a, Rot b));
 FN(Rot, rot_sub, (Rot a, Rot b));
@@ -134,6 +141,37 @@ static void delete_global_ref(void *jvm, void *ref) {
     (*env)->DeleteGlobalRef(env, ref);
 }
 
+static inline void aa_del_local(void *jvm, void *obj) {
+    if (obj) {
+        JNIEnv *env = ((Jvm *)jvm)->env;
+        (*env)->DeleteLocalRef(env, (jobject)obj);
+    }
+}
+
+static Rot aa_local_view(Ctx *ctx) {
+    if (free_look_active == 1) return free_look_saved_camera;
+    if (is_silent_rotation_active()) return get_silent_rotation();
+    return get_entity_rotation(ctx->jvm, ctx->player);
+}
+
+// Combat-priority check matching Bridge Assist's yield rule (0-tick combat handover).
+static bool aa_player_wants_combat(Ctx *ctx) {
+    if (!ctx || !ctx->player || !ctx->minecraft) return false;
+    void *jvm = ctx->jvm;
+    if (is_holding_accepted_weapon(jvm, ctx->player) != 0) return true;
+    void *gs = get_game_settings(jvm, ctx->minecraft);
+    bool atk_down = false;
+    if (gs) {
+        void *ak = java_get_game_settings_attack_key(jvm, gs);
+        if (ak) {
+            atk_down = (java_get_key_binding_key_code(jvm, ak) != 0);
+            aa_del_local(jvm, ak);
+        }
+        aa_del_local(jvm, gs);
+    }
+    return atk_down;
+}
+
 // On disable: forget the target.
 extern "C" void aim_assist_disable(EvHook *hook) {
     if (hook->ev != aim_assist_module_descriptor || hook->on)
@@ -143,9 +181,12 @@ extern "C" void aim_assist_disable(EvHook *hook) {
         delete_global_ref(hook->ctx->jvm, ref);
     aim_assist_cached_target_ref = nullptr;
     aim_assist_has_target = 0;
+    aim_assist_aiming = 0;
 }
 
 extern "C" void aim_assist_on_rotation_update(char *h) {
+    if (bridge_assist_holds_rotation())
+        return;
     if (aim_assist_aiming == 1) {
         h[8] = 1;   // we control the yaw
         if (aim_assist_silent_move_correct_value == 1)
@@ -344,6 +385,17 @@ extern "C" void aim_assist_frame(FrameEvt *h) {
     if (ctx->in_game != 1)
         return;
 
+    // Never fight Bridge Assist while it holds rotation (prevents first-frame priority race & silent leak).
+    if (bridge_assist_holds_rotation()) {
+        aim_assist_aiming = 0;
+        return;
+    }
+    // Non-silent Aim Assist modes must not write into server-side entity rotation while another module (e.g. FreeLook) owns silent rotation.
+    if (aim_assist_mode != 3 && is_silent_rotation_active()) {
+        aim_assist_aiming = 0;
+        return;
+    }
+
     if (!aim_assist_has_target) {
         if (aim_assist_aiming != 1)
             return;
@@ -353,7 +405,8 @@ extern "C" void aim_assist_frame(FrameEvt *h) {
             return;
         }
         Rot current = rot_add(get_entity_rotation(ctx->jvm, ctx->player), get_silent_rotation_offset());
-        Rot back = wrap(rot_sub(get_render_rotation(), current));
+        Rot local_cam = aa_local_view(ctx);
+        Rot back = wrap(rot_sub(local_cam, current));
         if (10.0f > rot_length(back))
             aim_assist_aiming = 0;   // close enough: done after this frame
         aim_assist_apply_frame_rotation(back, (float)h->dt);
@@ -381,8 +434,9 @@ extern "C" void aim_assist_frame(FrameEvt *h) {
     Rot diff = wrap(rot_sub(want, current));
     if (aim_assist_mode == 3 && !aim_assist_silent_ignore_manual_aim) {
         // Silent: if the player is aiming at it themselves (closer than we are), follow them.
-        Rot back = wrap(rot_sub(get_render_rotation(), current));
-        Rot from_player = wrap(rot_sub(want, get_render_rotation()));
+        Rot local_cam = aa_local_view(ctx);
+        Rot back = wrap(rot_sub(local_cam, current));
+        Rot from_player = wrap(rot_sub(want, local_cam));
         if (10.0f > rot_length(back) && rot_length(diff) > rot_length(from_player)) {
             apply_silent_rotation(back);
             return;
@@ -403,6 +457,13 @@ static void clear_target(Ctx *ctx) {
 static bool conditions_ok(Ctx *ctx) {
     if (ctx->in_game != 1) {
         clear_target(ctx);
+        aim_assist_aiming = 0;
+        return false;
+    }
+    // Pause Aim Assist while Bridge Assist is bridging with blocks, unless player just switched to weapon or pressed attack (0-tick combat handover).
+    if (bridge_assist_holds_rotation() && !aa_player_wants_combat(ctx)) {
+        aim_assist_has_target = 0;
+        aim_assist_aiming = 0;
         return false;
     }
     if (aim_assist_require_sprint == 1 && aim_assist_mode != 3 && !java_call_entity_is_sprinting(ctx->jvm, ctx->player)) {
@@ -447,7 +508,7 @@ extern "C" void aim_assist_tick(Hook *hook) {
     Vec3 eye = java_get_entity_pos_x(ctx->jvm, ctx->player);
     if (!java_variant(ctx->jvm))
         eye = vec3_add_eye_height(eye);
-    Rot view = is_silent_rotation_active() ? get_render_rotation() : get_entity_rotation(ctx->jvm, ctx->player);
+    Rot view = aa_local_view(ctx);
     Vec3 aim;
 
     // Keep the current target while it stays valid ("mode_target" 0).

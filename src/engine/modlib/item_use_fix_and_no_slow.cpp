@@ -1,5 +1,5 @@
 // cflags: -mllvm -switch-to-lookup=false
-#include "slinky/engine.h"
+#include "starline/engine.h"
 FN(void *, java_get_minecraft_player_controller, (void *jvm, void *minecraft));
 FN(unsigned char, java_get_player_controller_mp_is_hitting_block, (void *jvm, void *player_controller_mp));
 FN(void, java_set_player_controller_mp_is_hitting_block, (void *jvm, void *player_controller_mp, int on));

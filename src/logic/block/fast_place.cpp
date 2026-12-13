@@ -6,7 +6,7 @@
 //
 // Callback:
 //   fast_place_tick  every tick
-#include "slinky/engine.h"
+#include "starline/engine.h"
 
 struct Vec3 { double x, y, z; };
 struct Box { Vec3 lo, hi; };
@@ -67,7 +67,11 @@ static bool should_click(Ctx *ctx) {
            walk_should_change(fast_place_random_walk_1, rot_make_floats(random_range_bound_0_02, random_range_bound_0_08_in_fast_place), 20.0);
 }
 
+extern "C" bool bridge_assist_is_actively_bridging(void);
+
 extern "C" void fast_place_tick(Hook *hook) {
+    if (bridge_assist_is_actively_bridging())
+        return;
     // Count the click timer down.
     float timer = fast_place_click_timer;
     if (timer > 0.0f) {

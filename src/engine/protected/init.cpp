@@ -1,7 +1,7 @@
 // Client start-up, hook control and shutdown.
-#include "slinky/engine.h"
-#include "slinky/jids.h"
-#include "slinky/platform.h"
+#include "starline/engine.h"
+#include "starline/jids.h"
+#include "starline/platform.h"
 #include <stdarg.h>
 
 // ---- state created here (the data_* globals of the image; all read elsewhere) ----
@@ -31,18 +31,22 @@ extern "C" unsigned char *java_natives_world_key_state_table_one_byte;      // k
 extern "C" KeyMap *java_natives_frame_profile_key_binds_key_profile;             // profile key binds: key -> profile name
 extern "C" KeyMap *java_natives_frame_module_key_binds_key_module;             // module key binds: key -> module
 extern "C" void *init_profile_list;               // profile list
-extern "C" HClass init_slinkychannelhandler_class_constructor;              // SlinkyChannelHandler class + constructor
+extern "C" HClass init_starlinechannelhandler_class_constructor;              // StarlineChannelHandler class + constructor
 extern "C" bool (*input_input_handler_hooked_into_game)(void *event);   // input handler hooked into the game window (protected/input.cpp)
 extern "C" void restore_game_window(void);                             // undo hook_game_window (protected/input.cpp)
-extern "C" const char str_slinky_in_profiles[], str_settings[], str_name[], str_profile_binds[], str_bind[];   // ".slinky", "settings", "name", "profile_binds", "bind"
+extern "C" const char str_starline_in_profiles[], str_settings[], str_name[], str_profile_binds[], str_bind[];   // ".starline", "settings", "name", "profile_binds", "bind"
 extern "C" char gui_module_descriptor[];                                           // the GUI module (flags & 0x10: GLOBAL)
 extern "C" char notifications_module_descriptor[];                                 // the always-on HUD message module
 // the module manager's pending-toggle queues (see engine/jni/module_manager.cpp)
 struct MgrState { char padding_00[0x2e8]; void **en_list; unsigned long long en_count; void **dis_list; unsigned long long dis_count; };
 extern "C" char java_natives_world_module_manager[];
 extern "C" unsigned char classfile_hooks_1_while_hooks_are_installed;   // 1 while the class hooks are live
-extern "C" jobject classfile_hooks_global_ref_transformer_class;        // SlinkyHooks13, owned by the installer
+extern "C" jobject classfile_hooks_global_ref_transformer_class;        // StarlineHooks13, owned by the installer
 extern "C" int retransform_pending_world_client(void *jvmti);           // retry the WorldClient retransform deferred on Java 9+
+extern "C" void dispose_jvmti_env(void *jvmti);
+extern "C" void PlayerList_Shutdown(void);
+extern "C" void gui_preview_worker_shutdown(void);
+extern "C" void world_env_hooks_shutdown(JNIEnv *env);
 
 // ---- readable engine functions used below ----
 FN(void *, libc_calloc, (unsigned long long n, unsigned long long size));   // calloc
@@ -66,7 +70,7 @@ FN(void *, find_profile, (void *profiles, const char *name));                   
 FN(int, init_chat_commands, ());                                                       // built-in chat commands
 FN(void, destroy_chat_commands, ());                                                      // ... and their free
 FN(int, init_glfw_entrypoints, ());                                                       // GLFW entry points (0x3e8: no glfw)
-FN(int, install_packet_channel, (Jvm *jvm, jobject loader, HClass *out, void *onPacket));    // define SlinkyChannelHandler
+FN(int, install_packet_channel, (Jvm *jvm, jobject loader, HClass *out, void *onPacket));    // define StarlineChannelHandler
 FN(void, release_packet_channel, (JNIEnv *env, jclass *cls));                              // ... and drop it
 FN(int, on_packet_local, (JNIEnv *env, jobject, void *pkt, unsigned char out, long long time, int id)) __asm__("on_packet");
 FN(bool, on_input_event, (void *event));                                           // the client's input handler
@@ -107,13 +111,13 @@ static void seed_rng() {
 }
 
 // ---- logging ----
-extern "C" void slinky_logf(const char *fmt, ...) {
+extern "C" void starline_logf(const char *fmt, ...) {
     char line[512];
     va_list ap;
     va_start(ap, fmt);
     libc_vsnprintf(line, sizeof line, fmt, ap);
     va_end(ap);
-    slinky_log_write(line);
+    starline_log_write(line);
 }
 
 // ---- JVM / JVMTI access ----
@@ -152,8 +156,12 @@ static int hooks_set(JNIEnv *env, bool enable) {
     err = enable ? install_class_hooks(&jvm, jvmti) : remove_class_hooks(env, jvmti);
     // Keep the environment even when the install reported an error: the same environment owns the
     // capabilities/callbacks/global ref, and the teardown path needs it to disarm what was installed
-    // before the DLL can be freed.
-    if (enable) g_jvmti = jvmti;
+    // before the DLL can be freed. Once remove_class_hooks succeeds, it has already disposed jvmti.
+    if (enable) {
+        g_jvmti = jvmti;
+    } else if (!err) {
+        g_jvmti = 0;
+    }
     return err;
 }
 // set_java_hooks(env, enable): called by the unload sequence (base/e_7.cpp, hook_update_display) with enable = 0.
@@ -162,19 +170,19 @@ static int hooks_set(JNIEnv *env, bool enable) {
 // calling into it is a guaranteed use-after-free (see the serialize_settings crash on unload).
 extern "C" int set_java_hooks(JNIEnv *env, int enable) {
     int err = hooks_set(env, enable != 0);
-    if (err) slinky_logf(enable ? "Initialization failed: %u" : "Disabling hooks failed: %u", err);
+    if (err) starline_logf(enable ? "Initialization failed: %u" : "Disabling hooks failed: %u", err);
     return err;
 }
 // Called from the client thread once per frame. On Java 9+ the installer deliberately skips the
 // WorldClient retransform (Lunar/Badlion transformers can deadlock inside it while our ClassFileLoadHook
 // is active); retry it here, on the game thread, after the installer has finished. The helper is a no-op
 // unless that retransform is still pending.
-extern "C" void slinky_try_pending_class_hooks(void) {
+extern "C" void starline_try_pending_class_hooks(void) {
     if (g_jvmti && classfile_hooks_1_while_hooks_are_installed)
         retransform_pending_world_client(g_jvmti);
 }
 
-// ---- the saved global settings: ~/.slinky/settings (written by save_settings) ----
+// ---- the saved global settings: ~/.starline/settings (written by save_settings) ----
 // The counterpart of serialize_settings (save). Module settings of the global modules (flags & 0x10) go through the
 // per-module loader load_module_settings; "profile_binds" is a list of {name, bind} that rebinds the profiles.
 struct Json { Json *next, *prev, *child; int type; char *valuestring; int valueint; double valuedouble; char *string; };
@@ -183,7 +191,7 @@ static void load_settings() {
     char *path;
     if (settings_path(&path)) return;
     char *text = 0;
-    if (!settings_path_append(&path, str_slinky_in_profiles) && !settings_path_append(&path, str_settings) && !read_text_file(&path, &text) && text) {
+    if (!settings_path_append(&path, str_starline_in_profiles) && !settings_path_append(&path, str_settings) && !read_text_file(&path, &text) && text) {
         Json *root = (Json *)cjson_parse(text);
         if (root) {
             Mods *mods = (Mods *)java_natives_world_module_manager;
@@ -241,12 +249,12 @@ static int setup(JNIEnv *env) {
     if (!(java_natives_frame_module_key_binds_key_module = new_key_map((void (*)(void *))on_module_bind, 0, true))) return ERR_NO_MEMORY;
     if (!(init_profile_list = calloc1(0x20))) return ERR_NO_MEMORY;
     *(void **)((char *)init_profile_list + 0x18) = (void *)bind_profile_to_key;          // profile bind button setter
-    if ((err = load_profiles(init_profile_list))) return err;                      // profiles found in ~/.slinky/profiles
+    if ((err = load_profiles(init_profile_list))) return err;                      // profiles found in ~/.starline/profiles
     if ((err = init_chat_commands())) return err;                                 // chat commands
     init_glfw_entrypoints();                                                         // GLFW entry points (absent on LWJGL 2: not an error)
     load_settings();                                                   // global settings, profile binds, modules' own state
     // The GUI window is never opened by the client itself: the user opens it with its key bind.
-    // A session that ended while the window was open leaves "__on":true in ~/.slinky/settings,
+    // A session that ended while the window was open leaves "__on":true in ~/.starline/settings,
     // and load_module_settings() above re-queues it, so clear the flag and drop the pending
     // enable it just queued. Doing this here (not before load_settings) is what makes it stick:
     // the flag has to be cleared after the file has been read.
@@ -274,12 +282,15 @@ static int setup(JNIEnv *env) {
     input_input_handler_hooked_into_game = on_input_event;                                             // window hook (installed by the frame code, hook_game_window)
 
     // 3. Java side: the netty packet tap, then the hooks that make the game call into the client
-    if ((err = install_packet_channel(&jvm, game_loader, &init_slinkychannelhandler_class_constructor, (void *)on_packet_local))) return err;
+    if ((err = install_packet_channel(&jvm, game_loader, &init_starlinechannelhandler_class_constructor, (void *)on_packet_local))) return err;
     return hooks_set(env, true);
 }
 
+extern "C" void StarlineIrc_Init(void);
+extern "C" void StarlineIrc_Shutdown(void);
+
 // Entry of the start-up thread. Returns 0 or the error that stopped it (reported; the caller then unloads).
-extern "C" int slinky_setup(void *self) {
+extern "C" int starline_setup(void *self) {
     init_our_module_handle = self;
     int err = get_java_vm((void **)&init_javavm);
     if (!err) {
@@ -287,15 +298,19 @@ extern "C" int slinky_setup(void *self) {
         JNIEnv *env = attach(&attached);
         err = env ? setup(env) : ERR_NO_ENV;
         detach(attached);
+        if (!err) StarlineIrc_Init();
     }
-    if (err) slinky_logf("Initialization failed: %u", err);
+    if (err) starline_logf("Initialization failed: %u", err);
     return err;
 }
 
-// ---- shutdown: everything slinky_setup built, once the hooks are gone (runs on the unload thread) ----
+// ---- shutdown: everything starline_setup built, once the hooks are gone (runs on the unload thread) ----
 // Returns 0 when the class hooks could not be removed: the JVM may still dispatch into this DLL, so the
 // caller must keep it loaded instead of calling FreeLibrary.
-extern "C" int slinky_teardown(void) {
+extern "C" int starline_teardown(void) {
+    StarlineIrc_Shutdown();
+    PlayerList_Shutdown();
+    gui_preview_worker_shutdown();
     // from here the packet tap and every Java native are inert: they check java_natives_frame_client_shutting_down_natives_check first, and the
     // frees below must not race one (this covers the start-up failure path too, where hook_update_display never ran)
     java_natives_frame_client_shutting_down_natives_check = 1;
@@ -311,23 +326,28 @@ extern "C" int slinky_teardown(void) {
         // set_java_hooks(env, 0). Disarm here, before freeing anything, or the JVM keeps a callback into
         // the unloaded DLL (ClassFileLoadHook -> class_file_load_hook).
         if (!env || !g_jvmti) {
-            slinky_logf("teardown: class hooks are still installed but the JVMTI environment is gone; keeping the client loaded");
+            starline_logf("teardown: class hooks are still installed but the JVMTI environment is gone; keeping the client loaded");
             detach(attached);
             return 0;
         }
         int hook_err = set_java_hooks(env, 0);
         if (hook_err) {
-            slinky_logf("teardown: class hooks are still installed (%d); keeping the client loaded", hook_err);
+            starline_logf("teardown: class hooks are still installed (%d); keeping the client loaded", hook_err);
             detach(attached);
             return 0;
         }
     } else if (env && g_jvmti && classfile_hooks_global_ref_transformer_class) {
-        // A failed install can define SlinkyHooks13 and cache its global ref before any event is enabled.
+        // A failed install can define StarlineHooks13 and cache its global ref before any event is enabled.
         // Nothing is armed, so remove_class_hooks reports NOT_AVAILABLE, but it still drops the ref.
         set_java_hooks(env, 0);
     }
+    if (g_jvmti) {
+        dispose_jvmti_env(g_jvmti);
+        g_jvmti = 0;
+    }
     if (env) {
-        if (init_slinkychannelhandler_class_constructor.cls) release_packet_channel(env, &init_slinkychannelhandler_class_constructor.cls);
+        world_env_hooks_shutdown(env);
+        if (init_starlinechannelhandler_class_constructor.cls) release_packet_channel(env, &init_starlinechannelhandler_class_constructor.cls);
         if (java_natives_world_cached_jni_ids) release_jni_ids(java_natives_world_cached_jni_ids, env);
     }
     detach(attached);

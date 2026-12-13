@@ -3,7 +3,7 @@
 // functions: gui auto_weapon_gui, register auto_weapon_register
 // implementation: src/logic/combat/auto_weapon.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 S(str_main_in_auto_weapon); // "Main"
 S(str_conditions_in_auto_weapon); // "Conditions"

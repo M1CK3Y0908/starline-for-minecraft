@@ -10,7 +10,7 @@
 //   auto_pot_on_input      keybind pressed again: one more potion
 //   auto_pot_on_toggle     switched on: how many potions to throw
 //   auto_pot_asm_r_pins    helper: a random delay between steps
-#include "slinky/engine.h"
+#include "starline/engine.h"
 
 struct Range { float lo, hi; };
 

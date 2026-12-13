@@ -1,6 +1,6 @@
 // 0x50000: cJSON (upstream source) - Duplicate, Is*, Compare
-#include "slinky/engine.h"
-#include "slinky/cjson.h"
+#include "starline/engine.h"
+#include "starline/cjson.h"
 
 extern "C" cJSON *cjson_duplicate(const cJSON *item, cJSON_bool recurse) {   // cJSON_Duplicate
     cJSON *newitem = NULL;

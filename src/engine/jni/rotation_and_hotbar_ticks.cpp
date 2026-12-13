@@ -1,7 +1,7 @@
 // 0x2a000: rotation save/restore, hotbar slot switching, tagged-float entity flags, small id sets
 // cflags: /Ob1 /clang:-fno-slp-vectorize
-#include "slinky/engine.h"
-#include "slinky/jcall.h"
+#include "starline/engine.h"
+#include "starline/jcall.h"
 
 struct F2 { float a, b; };
 FN(void *, get_minecraft, (void *jvm));

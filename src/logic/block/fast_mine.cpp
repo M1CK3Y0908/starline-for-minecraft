@@ -9,7 +9,7 @@
 // Callbacks (descriptor slots +0x48 / +0x168):
 //   fast_mine_on_tick       every tick: shorten the block hit delay
 //   fast_mine_on_late_tick  every tick, after mining progress was updated: skip ahead
-#include "slinky/engine.h"
+#include "starline/engine.h"
 
 // ---- settings ----
 extern "C" float fast_mine_break_delay_value;                  // "break_delay": longest delay allowed (ticks)

@@ -10,7 +10,7 @@
 //   blink_on_packet_sent      every outgoing packet: hold it
 //   blink_on_toggle           switched on: start the timer
 //   blink_on_attack           left / right click: switch off when clicking a block
-#include "slinky/engine.h"
+#include "starline/engine.h"
 
 // ---- settings ----
 extern "C" float blink_max_duration_value;                    // "max_duration" (ticks)

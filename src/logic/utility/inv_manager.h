@@ -3,7 +3,7 @@
 // functions: gui inv_manager_gui, register inv_manager_register
 // implementation: src/logic/utility/inv_manager.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 S(str_main_in_inv_manager); // "Main"
 S(str_equip_armor); // "Equip armor"

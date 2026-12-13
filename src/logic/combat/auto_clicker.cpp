@@ -10,7 +10,7 @@
 //   auto_clicker_on_player_update  every player tick: what is under the crosshair
 //   auto_clicker_on_frame          every frame: send presses / releases when they are due
 //   auto_clicker_extra_burst_clicks  helper: occasional bursts of faster clicks
-#include "slinky/engine.h"
+#include "starline/engine.h"
 
 struct Rot { float yaw, pitch; };
 struct Range { float lo, hi; };
@@ -50,6 +50,7 @@ extern "C" char auto_clicker_random_walk_1[], auto_clicker_random_walk_2[], auto
                 auto_clicker_random_walk_5[], auto_clicker_random_walk_6[], auto_clicker_random_walk_7[], auto_clicker_gauss_rng_state[];
 
 // ---- game / engine functions ----
+extern "C" bool auto_block_is_fake_blocking(void);
 FN(float, gauss_random, (void *st));                                          // normally distributed random number
 FN(Range, rot_make_floats, (float lo, float hi));
 FN(unsigned char, walk_should_change, (void *state, Range r, double p));     // random yes/no
@@ -253,7 +254,7 @@ extern "C" void auto_clicker_on_frame(TickHook *hook) {
                 cancel = true;
             else if (auto_clicker_require_weapon_value == 1 && !is_holding_accepted_weapon(ctx->jvm, ctx->player))
                 cancel = true;
-            else if (auto_clicker_pause_when_using_setting == 1)
+            else if (auto_block_is_fake_blocking() == false && auto_clicker_pause_when_using_setting == 1)
                 cancel = java_call_entity_player_is_using_item(ctx->jvm, ctx->player) || ((down & ours) & 1);
             else if ((down & ours) & 1) {
                 post_synthetic_click(button, 0);   // release (the player is still holding it)

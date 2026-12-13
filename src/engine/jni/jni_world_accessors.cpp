@@ -1,7 +1,7 @@
 // JNI: world and chunk accessors.
 // cflags: /Ob1 /clang:-fno-slp-vectorize
-#include "slinky/engine.h"
-#include "slinky/jcall.h"
+#include "starline/engine.h"
+#include "starline/jcall.h"
 struct Rot { float yaw, pitch; };
 struct Vec3 { double x, y, z; };
 FN(Vec3, vec3_make, (double x, double y, double z));

@@ -1,5 +1,5 @@
 // 0x3b000: friend-list style 32-byte key set (sorted vector) with chat feedback
-#include "slinky/engine.h"
+#include "starline/engine.h"
 struct Key { unsigned long long hi, lo; };
 struct Ent { char b[0x20]; };
 extern "C" void *friend_set_friend_table; extern "C" char friend_set_table_meta[]; extern "C" int friend_set_dirty_count;
@@ -54,7 +54,7 @@ extern "C" bool friend_set_clear(void **c) {
 }
 extern "C" int friend_set_dirty() { return friend_set_dirty_count; }
 
-#include "slinky/jids.h"
+#include "starline/jids.h"
 FN(void *, libc_memcpy_alt, (void *dest, const void *src, unsigned long long n));
 FN(void *, java_get_world_player_entities, (void *jvm, void *world));
 FN(int, java_call_list_size, (void *jvm, void *list));

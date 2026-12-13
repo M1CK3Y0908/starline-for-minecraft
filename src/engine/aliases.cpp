@@ -1,5 +1,5 @@
 // Aliases for logic functions the engine refers to by their address name.
-#include "slinky/engine.h"
+#include "starline/engine.h"
 #pragma comment(linker, "/alternatename:R_bool=visit_bool_setting")
 #pragma comment(linker, "/alternatename:R_enum=visit_choice_setting")
 #pragma comment(linker, "/alternatename:R_key=visit_color_setting")

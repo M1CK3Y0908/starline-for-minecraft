@@ -12,8 +12,8 @@
 //   inv_walk_on_gui_screen       every outgoing packet (silent mode): hold back / queue packets
 //   inv_walk_on_inventory_tick   every tick: drain keyboard input while queued clicks are replayed
 //   inv_walk_tick_keep_movement  every tick: press the movement keys while a screen is open
-#include "slinky/engine.h"
-#include "slinky/jids.h"
+#include "starline/engine.h"
+#include "starline/jids.h"
 
 struct EvHook {
     char padding_00[8];

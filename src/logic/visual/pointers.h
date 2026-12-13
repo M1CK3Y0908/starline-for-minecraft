@@ -3,7 +3,7 @@
 // functions: gui pointers_gui, register pointers_register, status pointers_status
 // implementation: src/logic/visual/pointers.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 S(str_main_in_pointers); // "Main"
 S(str_customization_in_pointers); // "Customization"

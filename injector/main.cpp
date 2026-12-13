@@ -1,23 +1,24 @@
-// Slinky: the loader's terminal UI and a cross-platform injector.
+// Starline: the loader's terminal UI and a cross-platform injector.
 //
 // The page flow, wording, pacing and mascot are reproduced from the reference Java
-// launcher (Slinky-source/native/launcher.cpp):
+// launcher (Starline-source/native/launcher.cpp):
 //
 //   INITIALIZING -> DOWNLOADING UPDATES -> INJECTING -> DONE / ERROR / SKIPPED
 //   and, when no target is found, WAITING.
 //
 // Usage:
-//   Slinky.exe                             find Minecraft, inject the library beside it
-//   Slinky.exe <pid|name>               choose the target
-//   Slinky.exe <pid|name> <library>     inject that library
-//   Slinky.exe --lib <library>          choose the library only
-//   Slinky.exe --pid <pid>              choose the target only
-//   Slinky.exe --list                   list the Java processes
+//   Starline.exe                             find Minecraft, inject the library beside it
+//   Starline.exe <pid|name>               choose the target
+//   Starline.exe <pid|name> <library>     inject that library
+//   Starline.exe --lib <library>          choose the library only
+//   Starline.exe --pid <pid>              choose the target only
+//   Starline.exe --list                   list the Java processes
 //
 // Linux injects with ptrace + the target's own dlopen; Windows uses
 // CreateRemoteThread(LoadLibraryW).
 #include "inject.hpp"
 #include "tui.hpp"
+#include "client_auth.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -71,18 +72,24 @@ struct Options {
     unsigned long pid = 0;
     std::string target;
     std::string library;
+    std::string auth_host;
+    int auth_port = 0;
+    std::string username;
+    std::string password;
 };
 
 void usage(const char *program) {
-    std::cout << "usage: " << program << " [options] [target] [library]\n"
+    std::cout << "usage: " << program << " [options] [target]\n"
               << "\n"
               << "  target    pid or process name (default: the running Minecraft)\n"
-              << "  library   path to libslinky.so / SlinkyNative.dll (default: beside this program)\n"
               << "\n"
               << "options:\n"
               << "  -p, --pid <pid>      target a pid\n"
               << "  -n, --name <name>    target a process name\n"
-              << "  -l, --lib <path>     library to inject\n"
+              << "      --user <name>    authentication username\n"
+              << "      --pass <pwd>     authentication password\n"
+              << "      --host <host>    auth server host (default: 127.0.0.1)\n"
+              << "      --port <port>    auth server port (default: 8080)\n"
               << "      --list           list the Java processes and exit\n"
               << "      --no-anim        plain output, no mascot pages\n"
               << "  -h, --help           this text\n";
@@ -118,9 +125,18 @@ bool parse_options(int argc, char **argv, Options &options, std::string &error) 
         } else if (arg == "-n" || arg == "--name") {
             if (!value("--name")) return false;
             options.target = argv[++i];
-        } else if (arg == "-l" || arg == "--lib") {
-            if (!value("--lib")) return false;
-            options.library = argv[++i];
+        } else if (arg == "--user") {
+            if (!value("--user")) return false;
+            options.username = argv[++i];
+        } else if (arg == "--pass") {
+            if (!value("--pass")) return false;
+            options.password = argv[++i];
+        } else if (arg == "--host") {
+            if (!value("--host")) return false;
+            options.auth_host = argv[++i];
+        } else if (arg == "--port") {
+            if (!value("--port")) return false;
+            options.auth_port = std::atoi(argv[++i]);
         } else if (!arg.empty() && arg[0] == '-') {
             error = "unknown option '" + arg + "'";
             return false;
@@ -129,13 +145,9 @@ bool parse_options(int argc, char **argv, Options &options, std::string &error) 
         }
     }
 
-    // One positional that names a library is a library; anything else is a target.
+    // Positional argument defines the target process or window
     for (const std::string &item : positional) {
-        bool looks_like_lib = item.size() > 4 && (item.rfind(".dll") != std::string::npos ||
-                                                  item.rfind(".so") != std::string::npos);
-        if (looks_like_lib && options.library.empty()) options.library = item;
-        else if (options.target.empty()) options.target = item;
-        else if (options.library.empty()) options.library = item;
+        if (options.target.empty()) options.target = item;
     }
     return true;
 }
@@ -143,30 +155,6 @@ bool parse_options(int argc, char **argv, Options &options, std::string &error) 
 std::string base_name(const std::string &path) {
     size_t slash = path.find_last_of("\\/");
     return slash == std::string::npos ? path : path.substr(slash + 1);
-}
-
-std::string default_library() {
-    std::error_code ec;
-    std::filesystem::path self = std::filesystem::current_path(ec);
-#ifdef _WIN32
-    // The executable's own directory, so the .exe can be run from anywhere.
-    char buffer[MAX_PATH];
-    DWORD n = GetModuleFileNameA(nullptr, buffer, MAX_PATH);
-    if (n > 0 && n < MAX_PATH) self = std::filesystem::path(std::string(buffer, n)).parent_path();
-    // SlinkyNative.dll is the shipped name; slinky.dll is still accepted so an
-    // existing layout keeps working.
-    const char *names[] = {"SlinkyNative.dll", "slinky.dll"};
-#else
-    const char *names[] = {"libslinky.so", "slinky.so"};
-#endif
-    for (const char *name : names) {
-        std::filesystem::path candidate = self / name;
-        if (std::filesystem::exists(candidate, ec)) {
-            std::filesystem::path canonical = std::filesystem::weakly_canonical(candidate, ec);
-            return ec ? candidate.string() : canonical.string();
-        }
-    }
-    return {};
 }
 
 void sleep_ms(int ms) { std::this_thread::sleep_for(std::chrono::milliseconds(ms)); }
@@ -216,7 +204,7 @@ void print_list(const std::vector<Injector::Process> &processes) {    // On Wind
 
 // ---- startup status, read from the client's own log ----
 // A DLL can load into the game and still fail to bootstrap, so the outcome is taken
-// from the lines the native client writes to %TEMP%\slinky.log instead of from the
+// from the lines the native client writes to %TEMP%\starline.log instead of from the
 // injection call alone. The markers are the client's own, from its source:
 //   hook_installer.cpp      "classhooks: installed, hook stays enabled, first_error=%d"
 //                           "classhooks: install called with bad jvm=%p"
@@ -244,8 +232,8 @@ StartupStatus status_from_line(const std::string &line) {
 // Polls the log for the final status, with the mascot still walking. Returns true only
 // when the client confirmed it started. `process_closed` is set when the game exits
 // before any status arrived, which the reference reports on its own page.
-bool wait_for_startup(Tui::Screen &screen, unsigned long pid, StartupStatus &status, bool &process_closed,
-                      std::streamoff start_offset) {
+bool wait_for_startup(Tui::Screen &screen, unsigned long pid, const std::string &library,
+                      StartupStatus &status, bool &process_closed, std::streamoff start_offset) {
     process_closed = false;
     const std::string path = Injector::NativeLogPathFor(pid);
     // Only lines written after the injection count. The log is shared by every process
@@ -265,11 +253,14 @@ bool wait_for_startup(Tui::Screen &screen, unsigned long pid, StartupStatus &sta
         else if (next == StartupStatus::Failed) status = next;
     };
 
-    // 250 s, the reference's ceiling.
+    // The DLL is already mapped when this function starts. Give the client a short
+    // window to publish its detailed startup result, then use the module map as the
+    // fallback. This prevents a stale or unavailable shared log from leaving the
+    // injector in "Injecting" forever.
     std::chrono::steady_clock::time_point settled_at{};
     bool have_settled_at = false;
 
-    while (!g_cancelled.load() && std::chrono::steady_clock::now() - began < std::chrono::seconds(250)) {
+    while (!g_cancelled.load() && std::chrono::steady_clock::now() - began < std::chrono::seconds(15)) {
         {
             std::ifstream in(path, std::ios::binary);
             if (in) {
@@ -314,6 +305,8 @@ bool wait_for_startup(Tui::Screen &screen, unsigned long pid, StartupStatus &sta
         sleep_ms(150);
     }
     if (!pending.empty()) consume(pending);
+    if (status == StartupStatus::Waiting && Injector::IsLibraryLoaded(pid, library))
+        status = StartupStatus::Running;
     return status == StartupStatus::Running || status == StartupStatus::Reloaded;
 }
 // Page shown once the log reports an outcome.
@@ -327,14 +320,14 @@ void report_status(Tui::Screen &screen, StartupStatus status) {
         break;
     case StartupStatus::AlreadyRunning:
         screen.Section("SKIPPED");
-        screen.Emit(Tui::yellow(), "Slinky is already active in this game.");
-        screen.Emit(Tui::white(), "Unload it from the Slinky menu, then run Slinky again.");
+        screen.Emit(Tui::yellow(), "Starline is already active in this game.");
+        screen.Emit(Tui::white(), "Unload it from the Starline menu, then run Starline again.");
         break;
     case StartupStatus::Failed:
         screen.SetFailed(true);
         screen.NewPage();
         screen.Section("ERROR", Tui::errorRed());
-        screen.Emit(Tui::white(), "Slinky could not finish starting.");
+        screen.Emit(Tui::white(), "Starline could not finish starting.");
         screen.SupportNote();
         break;
     default:
@@ -345,14 +338,56 @@ void report_status(Tui::Screen &screen, StartupStatus status) {
     screen.FlushPage();
 }
 
-// The DOWNLOADING UPDATES page: the whole "Client - Done" row appears at once, about a
-// second after the page opens, exactly as the reference paces it.
-void download_updates_page(Tui::Screen &screen) {
+// The DOWNLOADING UPDATES page: connects to Starline auth server, verifies credentials and license,
+// downloads client DLL from the cloud, and manages the TUI status updates.
+bool download_updates_page(Tui::Screen &screen, const StarlineAuth::AuthConfig &authConfig,
+                           std::string &library_path, std::string &session_token, std::string &error) {
     screen.NewPage();
     screen.Section("DOWNLOADING UPDATES");
-    screen.FlashStage(1000);
+
+    screen.Emit(Tui::white(), "Connecting to Starline Authentication Server...");
+    screen.RepaintMascot();
+
+    StarlineAuth::AuthResult auth = StarlineAuth::Authenticate(authConfig);
+    if (!auth.success) {
+        error = auth.error_message;
+        return false;
+    }
+    session_token = auth.session_token;
+#ifdef _WIN32
+    {
+        char tempPath[MAX_PATH];
+        DWORD len = GetTempPathA(MAX_PATH, tempPath);
+        if (len > 0 && len < MAX_PATH) {
+            std::string path = std::string(tempPath) + "starline_session.ini";
+            std::ofstream out(path, std::ios::trunc);
+            if (out) {
+                out << "[session]\n";
+                out << "host=" << authConfig.host << "\n";
+                out << "port=" << authConfig.port << "\n";
+                out << "token=" << session_token << "\n";
+                out << "username=" << auth.username << "\n";
+            }
+        }
+    }
+#endif
+
+    std::string auth_info = "OK (" + auth.username + ")";
+    screen.PlainDetail("Auth", auth_info.c_str(), Tui::green());
+    screen.RepaintMascot();
+
+    screen.Emit(Tui::white(), "Downloading client module from cloud...");
+    screen.RepaintMascot();
+
+    std::string downloaded_dll;
+    if (!StarlineAuth::DownloadClientDll(authConfig, auth.session_token, downloaded_dll, error)) {
+        return false;
+    }
+
+    library_path = downloaded_dll;
     screen.PlainDetail("Client", "Done", Tui::white());
-    screen.HoldStage(1.0);
+    screen.HoldStage(0.8);
+    return true;
 }
 
 }  // namespace
@@ -361,12 +396,14 @@ int main(int argc, char **argv) {
     Options options;
     std::string error;
 #ifdef _WIN32
+    SetConsoleOutputCP(CP_UTF8);
+    SetConsoleCP(CP_UTF8);
     SetConsoleCtrlHandler(console_control, TRUE);
 #else
     install_signal_handler();
 #endif
     if (!parse_options(argc, argv, options, error)) {
-        std::cerr << "Slinky: " << error << "\n\n";
+        std::cerr << "Starline: " << error << "\n\n";
         usage(argv[0]);
         return 1;
     }
@@ -380,44 +417,24 @@ int main(int argc, char **argv) {
         return 0;
     }
 
-    const bool interactive = Tui::EnableAnsi() && Tui::StdoutIsTty() && !options.no_anim;
-    Tui::Screen screen(interactive);
+    struct HeartbeatGuard {
+        ~HeartbeatGuard() { StarlineAuth::StopHeartbeat(); }
+    } heartbeat_guard;
 
-    // ---- decide where the client library comes from ----
-    // Order: an explicit --lib argument, then the copy carried inside this executable,
-    // then a file beside it. The bundled copy is what makes Slinky.exe usable on its
-    // own; the other two exist so a developer can swap the client without relinking.
-    std::string extract_error;
-    if (!options.library.empty()) {
-        std::error_code ec;
-        if (!std::filesystem::exists(options.library, ec)) {
-            std::cerr << "Slinky: library not found: " << options.library << "\n";
-            return 1;
-        }
-    } else if (Injector::HasBundledLibrary()) {
-        options.library = Injector::ExtractBundledLibrary(extract_error);
-    } else {
-        options.library = default_library();
-    }
+    StarlineAuth::AuthConfig authConfig;
+    if (!options.auth_host.empty()) authConfig.host = options.auth_host;
+    if (options.auth_port > 0) authConfig.port = options.auth_port;
+    if (!options.username.empty()) authConfig.username = options.username;
+    if (!options.password.empty()) authConfig.password = options.password;
 
-    if (options.library.empty()) {
-        std::string line = extract_error.empty()
-                               ? std::string("SlinkyNative.dll not found beside the injector.")
-                               : extract_error;
-        if (interactive) {
-            screen.EnterScreen();
-            screen.SetFailed(true);
-            screen.NewPage();
-            screen.Section("ERROR", Tui::errorRed());
-            screen.Emit(Tui::white(), line);
-            screen.SupportNote();
-            screen.FlushPage();
-            screen.WaitForDismissal();
-        } else {
-            std::cerr << "Slinky: " << line << "\n";
-        }
+    std::string auth_err;
+    if (!StarlineAuth::LoadOrPromptCredentials(authConfig, true, auth_err)) {
+        std::cerr << "Starline: " << auth_err << "\n";
         return 1;
     }
+
+    const bool interactive = Tui::EnableAnsi() && Tui::StdoutIsTty() && !options.no_anim;
+    Tui::Screen screen(interactive);
 
     // ---- find the target, before the run takes over the screen ----
     Injector::Process target;
@@ -444,7 +461,7 @@ int main(int argc, char **argv) {
             screen.FlushPage();
             screen.WaitForDismissal();
         } else {
-            std::cerr << "Slinky: " << line1;
+            std::cerr << "Starline: " << line1;
             if (!line2.empty()) std::cerr << " " << line2;
             std::cerr << "\n";
         }
@@ -463,7 +480,7 @@ int main(int argc, char **argv) {
             if (ambiguous) {
                 screen.Section("ERROR", Tui::errorRed());
                 screen.Emit(Tui::white(), error.c_str());
-                screen.Emit(Tui::white(), "Close the other Java applications and run Slinky again.");
+                screen.Emit(Tui::white(), "Close the other Java applications and run Starline again.");
             } else {
                 // One line instead of the reference's two: the same fact said twice was
                 // the bulk of this page, and the heading already says it is waiting. The
@@ -476,7 +493,7 @@ int main(int argc, char **argv) {
             screen.FlushPage();
             screen.WaitForDismissal();
         } else {
-            std::cerr << "Slinky: " << error << "\n" << Injector::EnvironmentHint() << "\n";
+            std::cerr << "Starline: " << error << "\n" << Injector::EnvironmentHint() << "\n";
         }
         return 1;
     }
@@ -494,15 +511,62 @@ int main(int argc, char **argv) {
         return 1;
     }
 
+    std::string session_token;
+    std::string update_err;
+
     // ---- INITIALIZING flash, then the download page, then INJECTING ----
     if (interactive) {
         screen.EnterScreen();
         screen.NewPage();
         screen.Section("INITIALIZING");
         screen.FlashStage(350);
-        download_updates_page(screen);
+        if (!download_updates_page(screen, authConfig, options.library, session_token, update_err)) {
+            screen.SetFailed(true);
+            screen.NewPage();
+            screen.Section("AUTH ERROR", Tui::errorRed());
+            screen.Emit(Tui::white(), update_err);
+            screen.SupportNote();
+            screen.FlushPage();
+            screen.WaitForDismissal();
+            return 1;
+        }
     } else {
+        std::cout << "Authenticating with Starline Server (" << authConfig.host << ":" << authConfig.port << ")...\n";
+        StarlineAuth::AuthResult auth = StarlineAuth::Authenticate(authConfig);
+        if (!auth.success) {
+            std::cerr << "Starline Auth Error: " << auth.error_message << "\n";
+            return 1;
+        }
+        session_token = auth.session_token;
+#ifdef _WIN32
+    {
+        char tempPath[MAX_PATH];
+        DWORD len = GetTempPathA(MAX_PATH, tempPath);
+        if (len > 0 && len < MAX_PATH) {
+            std::string path = std::string(tempPath) + "starline_session.ini";
+            std::ofstream out(path, std::ios::trunc);
+            if (out) {
+                out << "[session]\n";
+                out << "host=" << authConfig.host << "\n";
+                out << "port=" << authConfig.port << "\n";
+                out << "token=" << session_token << "\n";
+                out << "username=" << auth.username << "\n";
+            }
+        }
+    }
+#endif
+        std::cout << "Auth successful! User: " << auth.username << ", Expiration: " << auth.expires_at << "\n";
+        std::cout << "Downloading client library from cloud...\n";
+        if (!StarlineAuth::DownloadClientDll(authConfig, session_token, options.library, update_err)) {
+            std::cerr << "Download DLL Error: " << update_err << "\n";
+            return 1;
+        }
+        std::cout << "Cloud library downloaded to: " << options.library << "\n";
         std::cout << "Injecting into pid " << target.pid << "...\n";
+    }
+
+    if (!session_token.empty()) {
+        StarlineAuth::StartHeartbeat(authConfig, session_token);
     }
 
     if (interactive) {
@@ -563,7 +627,7 @@ int main(int argc, char **argv) {
     if (interactive) {
         StartupStatus status = StartupStatus::Waiting;
         bool process_closed = false;
-        bool confirmed = wait_for_startup(screen, target.pid, status, process_closed, log_start);
+        bool confirmed = wait_for_startup(screen, target.pid, options.library, status, process_closed, log_start);
 
         if (confirmed) {
             // The dog holds a still frame now that the outcome is known, and the
@@ -608,7 +672,7 @@ int main(int argc, char **argv) {
             screen.Emit(Tui::yellow(), "Stopped waiting. Startup was not confirmed.");
         } else {
             screen.Section("TIMEOUT", Tui::yellow());
-            screen.Emit(Tui::yellow(), "Slinky never confirmed it finished starting.");
+            screen.Emit(Tui::yellow(), "Starline never confirmed it finished starting.");
         }
         screen.Detail("Keep the log", Injector::NativeLogPathFor(target.pid), Tui::dim());
         screen.FlushPage();

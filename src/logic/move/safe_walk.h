@@ -3,7 +3,7 @@
 // functions: gui safe_walk_gui, register safe_walk_register
 // implementation: src/logic/move/safe_walk.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 S(str_main_in_safe_walk); // "Main"
 S(str_conditions_in_safe_walk); // "Conditions"

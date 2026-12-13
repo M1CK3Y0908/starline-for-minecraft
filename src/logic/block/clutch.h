@@ -3,7 +3,7 @@
 // functions: gui clutch_gui, register clutch_register
 // implementation: src/logic/block/clutch.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 S(str_main_in_clutch); // "Main"
 S(str_aim_in_clutch); // "Aim"

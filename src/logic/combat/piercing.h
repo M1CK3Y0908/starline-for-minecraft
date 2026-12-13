@@ -3,7 +3,7 @@
 // functions: gui piercing_gui, register piercing_register
 // implementation: src/logic/combat/piercing.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 S(str_always_hit_through); // "Always hit through"
 S(str_conditions_in_piercing); // "Conditions"

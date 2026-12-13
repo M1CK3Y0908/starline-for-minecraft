@@ -1,11 +1,11 @@
 // 0x3d000: comparators
-#include "slinky/engine.h"
+#include "starline/engine.h"
 extern "C" int sort_key_table[];
 extern "C" int compare_module_height(char *left, char *right) { return (int)(*(float *)(right + 0x48) - *(float *)(left + 0x48)); }
 extern "C" int compare_key_table(short *left, short *right) { return sort_key_table[*left] - sort_key_table[*right]; }
 
 // release the cached player records: their two global refs and five lists of global refs
-#include "slinky/jids.h"
+#include "starline/jids.h"
 FN(void, libc_free, (void *ptr));
 struct RefList { int padding_00; int n; jobject *refs; };
 struct PRec { char padding_00[0x30]; jobject ref_primary, ref_secondary; char padding_40[0x10]; RefList lists[5]; };

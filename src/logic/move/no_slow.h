@@ -3,7 +3,7 @@
 // functions: gui no_slow_gui, register no_slow_register
 // implementation: src/logic/move/no_slow.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 S(str_retained_speed_in_no_slow); // "Retained speed"
 S(str_mult_sword); // "mult_sword"

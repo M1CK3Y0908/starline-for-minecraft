@@ -1,6 +1,6 @@
 // Process discovery and library injection, with no opinion about the UI.
 //
-// The target checks mirror the reference Java launcher (Slinky-source/native/launcher.cpp):
+// The target checks mirror the reference Java launcher (Starline-source/native/launcher.cpp):
 // a process name says nothing about whether something is the game, because every Java
 // application runs as java.exe or javaw.exe and a launcher such as HMCL looks exactly like
 // the game to a name test. What does distinguish the game is LWJGL, the library that hosts

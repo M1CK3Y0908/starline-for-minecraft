@@ -1,7 +1,7 @@
 // cJSON 1.7.x (MIT), with parse_number/parse_array and print_number/print_array/print_object inlined
 // into parse_value/print_value.
 //   cjson_parse_value  parse_value        cjson_print_value  print_value        cjson_get_object_item_case_option  get_object_item
-#include "slinky/cjson.h"
+#include "starline/cjson.h"
 
 extern "C" cJSON_bool cjson_replace_item_in_object(cJSON *const item, parse_buffer *const input_buffer);   // parse_string
 extern "C" cJSON_bool cjson_parse_array(cJSON *const item, parse_buffer *const input_buffer);   // parse_object

@@ -3,7 +3,7 @@
 // functions: gui sprint_gui, register sprint_register
 // implementation: src/logic/move/sprint.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 S(str_allow_while); // "Allow while"
 S(str_while_using_item); // "while_using_item"

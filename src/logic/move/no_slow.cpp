@@ -5,7 +5,7 @@
 //
 // Callback (descriptor slot +0x198):
 //   no_slow_on_movement_input  every movement update, after the game has slowed the input
-#include "slinky/engine.h"
+#include "starline/engine.h"
 
 // ---- settings ----
 extern "C" float no_slow_mult_bow_value;           // "mult_bow"

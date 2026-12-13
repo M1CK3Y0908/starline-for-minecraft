@@ -7,7 +7,7 @@
 //
 // Callback (descriptor slot +0x128):
 //   no_hit_delay_on_attack  before an attack
-#include "slinky/engine.h"
+#include "starline/engine.h"
 
 // ---- settings ----
 extern "C" unsigned no_hit_delay_mode;   // "mode"

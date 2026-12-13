@@ -7,7 +7,7 @@
 //
 // Callback (descriptor slot +0x158):
 //   sprint_reset_on_player_update  every player tick
-#include "slinky/engine.h"
+#include "starline/engine.h"
 
 struct Range { float lo, hi; };
 

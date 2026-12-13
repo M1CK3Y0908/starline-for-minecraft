@@ -3,7 +3,7 @@
 // functions: gui keep_sprint_gui, register keep_sprint_register, status keep_sprint_status
 // implementation: src/logic/move/keep_sprint.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 extern "C" float factor_100_in_keep_sprint; // 100
 S(str_0f_in_keep_sprint);                     // "%.0f%%"

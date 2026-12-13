@@ -22,7 +22,7 @@ Undefined symbols over all 440 compiled objects (`llvm-nm`):
 | `rdata_*` | 2161 | strings, float/double constants, lookup tables, vtable-like arrays | generate `src/data/rdata_*.cpp` from the image, typed by use (strings as literals, floats, structs where known) |
 | `data_*` | 1352 | globals: settings values, module descriptors, state | generate definitions with initial values from the image's `.data` |
 | `fn_*` | 97 | NanoVG + its GL3 backend (0x62850+; not ImGui), MSVC CRT (0xab000+), import thunks | link upstream NanoVG (nanovg_gl, GL3), the real CRT; map thunks to real APIs |
-| `W_*`/`R_*`/`log_fmt` | 48 | the widget/registration API the module code calls | already written as headers in include/slinky/api.h; needs real bodies (they are `fn_*` in the image) |
+| `W_*`/`R_*`/`log_fmt` | 48 | the widget/registration API the module code calls | already written as headers in include/starline/api.h; needs real bodies (they are `fn_*` in the image) |
 | `__imp_*` | - | Win32 imports used by src/engine/protected | link kernel32 (Windows) / replace in a platform layer (Linux) |
 
 Platform layer (needed for Linux): the Windows-only pieces are the window-procedure input hook and click injection
@@ -52,7 +52,7 @@ Everything else goes through JNI/JVMTI (portable) and OpenGL/NanoVG (portable). 
 ## Status update: the DLL builds (CMakeLists.txt)
 
 * `cmake -S . -B build/cmake -DCMAKE_TOOLCHAIN_FILE=cmake/toolchain-windows-clang-cl.cmake && cmake --build build/cmake`
-  produces `build/cmake/slinky.dll` without the original image and without a Windows SDK.
+  produces `build/cmake/starline.dll` without the original image and without a Windows SDK.
 * What stood open in the table above is now bound: the C runtime and NanoVG by `src/platform/` (CRT shim, NanoVG
   names, GL slots), the OS imports by import libraries generated from `cmake/imports/*.def`, the few libc declarations
   the bundled C code needs by `third_party/minicrt/`.

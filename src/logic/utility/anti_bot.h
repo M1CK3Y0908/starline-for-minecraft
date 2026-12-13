@@ -3,7 +3,7 @@
 // functions: gui anti_bot_gui, register anti_bot_register
 // implementation: src/logic/utility/anti_bot.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 S(str_main_in_anti_bot); // "Main"
 S(str_invalid_uuid_in_anti_bot); // "invalid_uuid"

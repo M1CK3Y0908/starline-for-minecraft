@@ -1,11 +1,11 @@
 # Reverse-engineering notes
 
-Carried over from `slinkyfullsrc/SRC.md`. None of this is needed to build the
+Carried over from `starlinefullsrc/SRC.md`. None of this is needed to build the
 module sources.
 
-## `.slinky0` — engine / module manager
+## `.starline0` — engine / module manager
 
-`slinky2.decrypted/slinky0.bin` is 14 255 293 bytes (`.slinky0` of the client
+`starline2.decrypted/starline0.bin` is 14 255 293 bytes (`.starline0` of the client
 image). Region map (verified):
 
 | range | content |
@@ -34,11 +34,11 @@ The module-side functions that read the settings and implement each feature
 are in `src/logic/` (see `docs/logic.md`); they were extracted 1:1 from `.text`
 by `tools/extract_logic.py`.
 
-The manager itself is in client `.text`, not `.slinky0`: constructor `0x28000`,
+The manager itself is in client `.text`, not `.starline0`: constructor `0x28000`,
 dispatch `0x285d0`, descriptor table `0x14f810`.  It groups modules by category
 and by the event callback slots at `descriptor+0x48` … `+0x1F8`, and dispatches
 the enabled callbacks.  See `docs/engine.md` for the full picture, including
-the six engine-only modules.  `.slinky0` has **no static RIP-relative
+the six engine-only modules.  `.starline0` has **no static RIP-relative
 references** into the client's `.rdata`/`.data`/`.text` (checked: 0 refs), so
 it receives whatever it needs through runtime-installed pointers.
 
@@ -52,13 +52,13 @@ it receives whatever it needs through runtime-installed pointers.
   same `(u32 offset, u16 size)` record form, sizes are multiples of 8, and both
   point *into* their subject buffers with heavy overlap — this is a
   *site map* (patch/relocation/checksum), not a container directory.
-* The runtime copy of `.slinky0` captured in `slinky.dll` is byte-identical to
+* The runtime copy of `.starline0` captured in `starline.dll` is byte-identical to
   the static stream up to `0xC4B658` and zero beyond, i.e. that dump was taken
   before the engine performed the tail transformation; it gives no plaintext.
 * Therefore decryption requires either (a) implementing the protector's
   per-site transform from the `0x8C0000` table, or (b) a live Wine trace of
-  the first execution that touches `slinky0+0xAB0000` (same breakpoint
-  technique that recovered the `.slinky2` LZMA streams).
+  the first execution that touches `starline0+0xAB0000` (same breakpoint
+  technique that recovered the `.starline2` LZMA streams).
 
 Decrypting `tail_high.bin` is **not required** for anything in this tree: the
 module callbacks/registrations are plain `.text`, and the registry data model

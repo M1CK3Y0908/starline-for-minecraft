@@ -1,6 +1,6 @@
 // 0x1f000: class-file constant pool getters (single exit, like the original)
-#include "slinky/engine.h"
-#include "slinky/classfile.h"
+#include "starline/engine.h"
+#include "starline/classfile.h"
 // CONSTANT_Utf8
 extern "C" __attribute__((noinline)) int constant_utf8(CP *constant_pool, unsigned short idx, Utf8 *out) {
     const unsigned char *end, *lim;
@@ -132,7 +132,7 @@ extern "C" int classfile_write_u2(WBuf *w, unsigned short v) {
     return 0;
 }
 
-#include "slinky/jnienv.h"
+#include "starline/jnienv.h"
 extern "C" const char str_loadclass[], str_ljava_lang_string_ljava_lang_c[];   // "loadClass", "(Ljava/lang/String;)Ljava/lang/Class;"
 struct LoaderRef { jobject loader; jmethodID loadClass; };
 extern "C" int make_secure_class_loader(LoaderRef *o, JNIEnv *env, jobject loader) {

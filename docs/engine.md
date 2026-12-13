@@ -1,11 +1,11 @@
 # Engine / module-manager notes
 
-This is the result of looking for the remaining module logic in `.slinky0` and
+This is the result of looking for the remaining module logic in `.starline0` and
 in the client's own dispatcher.
 
 ## The module manager is in client `.text`
 
-The manager is not in `.slinky0`.  The constructor is at `0x28000` in the
+The manager is not in `.starline0`.  The constructor is at `0x28000` in the
 client `.text`:
 
 - it reads the descriptor table at `0x14f810`,
@@ -37,14 +37,14 @@ The descriptors for these modules were checked through all event slots:
 `.text`, and its descriptor has no callback pointer in `+0x48 … +0x1F8`.
 There is therefore no client-native implementation to copy.  Its effect must
 be applied by an engine/Java-side hook (or by code in the still-packed
-`.slinky0` tail); the decrypted clean engine region contains no module names,
+`.starline0` tail); the decrypted clean engine region contains no module names,
 no descriptor references and no module-manager code.
 
-## `.slinky0`
+## `.starline0`
 
-`.slinky0` is a raw native runtime blob, not a PE.  The clean region contains
+`.starline0` is a raw native runtime blob, not a PE.  The clean region contains
 native code/data (a PE loader, CRT/RTTI data, networking/OpenGL support), but
 none of the module names or the descriptor table.  The module table is passed
 to it at runtime, and the module dispatch is done by the client manager above.
-The remaining engine tail (`slinky0+0xAB0000 …`) is still packed, so nothing
+The remaining engine tail (`starline0+0xAB0000 …`) is still packed, so nothing
 can be copied from it statically without defeating that transform.

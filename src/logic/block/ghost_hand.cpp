@@ -7,7 +7,7 @@
 // Callbacks:
 //   ghost_hand_should_ignore_entity  engine query for one entity
 //   ghost_hand_on_reach_query        descriptor slot +0xc8: mark the module as active
-#include "slinky/engine.h"
+#include "starline/engine.h"
 
 // A boolean setting stored as a full setting record; the value is at +0x18.
 struct Setting { char padding_00[0x18]; unsigned char on; };

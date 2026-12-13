@@ -12,7 +12,7 @@
 //   hit_select_on_tick           every tick: count calm ticks (not hurt)
 //   hit_select_on_attack         every attack: allow or cancel it (decided once per tick)
 //   hit_select_on_player_update  every player tick: track when the target was last hit
-#include "slinky/engine.h"
+#include "starline/engine.h"
 
 struct Vec3 { double x, y, z; };
 

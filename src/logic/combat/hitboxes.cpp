@@ -4,7 +4,7 @@
 //
 // Callback (descriptor slot +0xc8):
 //   hitboxes_on_reach_query  every tick
-#include "slinky/engine.h"
+#include "starline/engine.h"
 
 // ---- settings ----
 extern "C" float hitboxes_expand;   // "expand": blocks added on each side

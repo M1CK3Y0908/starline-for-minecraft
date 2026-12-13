@@ -13,8 +13,8 @@
 // Callbacks (descriptor slots +0x48 / +0x98):
 //   anti_bot_on_tick    every tick: check every player
 //   anti_bot_on_toggle  module switched off: clear the table, untag everyone
-#include "slinky/engine.h"
-#include "slinky/jids.h"
+#include "starline/engine.h"
+#include "starline/jids.h"
 
 struct Vec3 { double x, y, z; };
 struct Key { unsigned long long hi, lo, padding_10, padding_18; };   // UUID

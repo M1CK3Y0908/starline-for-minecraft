@@ -3,7 +3,7 @@
 // functions: gui block_in_gui, register block_in_register
 // implementation: src/logic/block/block_in.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 S(str_main_in_block_in); // "Main"
 S(str_conditions_in_block_in); // "Conditions"

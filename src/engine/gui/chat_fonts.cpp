@@ -1,6 +1,6 @@
 // 0xf000: chat command check, GUI font/style setup
-#include "slinky/engine.h"
-#include "slinky/jids.h"
+#include "starline/engine.h"
+#include "starline/jids.h"
 FN(jstring, java_get_c14_packet_tab_complete, (Jvm *jvm, void *c14_packet_tab_complete));
 // does the text of obj start with '!'?
 extern "C" bool text_starts_with_bang(Jvm **c, void *obj) {
@@ -34,6 +34,7 @@ FN(unsigned long long, libc_strlen, (const char *str));
 FN(void *, libc_memcpy_alt, (void *dest, const void *src, unsigned long long n));
 FN(int, libc_strncmp_alt, (const void *left, const void *right, unsigned long long n));
 extern "C" void jni_throw_format(Jvm *jvm, const char *fmt, ...);
+extern "C" bool StarlineIrc_SendChat(const char *text);
 extern "C" const char str_s_in_chat_fonts[], str_sect_7_s[], str_sect_f_s_s_sect_7_s[], str_sect_f_message_sect_7_send_sec[], str_sect_cmissing_argument_sect_o[], str_sect_cargument_sect_o_ssect_c[],
     str_sect_cargument_sect_o_ssect_c_in_chat_fonts[], str_sect_ctoo_many_arguments_provi[], str_sect_c_s[], str_csect_o_ssect_c_s_c[];
 extern "C" const char *const ptr_to_str_string[];   // type names

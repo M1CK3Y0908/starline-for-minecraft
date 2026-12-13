@@ -1,6 +1,6 @@
 // gui block
-#include "slinky/engine.h"
-#include "slinky/gui_state.h"
+#include "starline/engine.h"
+#include "starline/gui_state.h"
 
 FN(unsigned long long, libc_strlen, (const char *str));
 // hex colour text filter (lower-cases A-F), max 6 chars
@@ -78,7 +78,7 @@ extern "C" bool is_packet_cancelled(GuiState *gui, void **window, R16h *r, unsig
 // JNI ID table initialiser: classes by name (global refs), methods/fields by name + signature.
 // Minecraft names come from [variant][mapping] tables: classes by (mapping != 0), members by mapping
 // (obfuscated / MCP / SRG). Returns 0, 0x7d4 (lookup failed) or 0x7d5 (NewGlobalRef failed).
-#include "slinky/jids.h"
+#include "starline/jids.h"
 struct JLoad { JNIEnv *env; jobject loader; };
 struct NS { const char *name, *sig; };
 FN(void *, find_class, (jobject loader, JNIEnv *env, const char *name));   // load class by dotted name

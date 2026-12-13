@@ -3,7 +3,7 @@
 // functions: gui item_esp_gui, register item_esp_register
 // implementation: src/logic/visual/item_esp.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 S(str_main_in_item_esp); // "Main"
 S(str_customization_in_item_esp); // "Customization"

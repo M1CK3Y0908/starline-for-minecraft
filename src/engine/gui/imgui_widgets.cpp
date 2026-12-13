@@ -1,5 +1,5 @@
 // 0xd000: ImGui widget wrappers (mark profile dirty on change), bounded string builder
-#include "slinky/engine.h"
+#include "starline/engine.h"
 #include <stdarg.h>
 FN(void, set_profile_dirty, (unsigned char v));
 FN(unsigned char, draw_dropdown_row, (void *gui, void *window, void *label, void *setting, int count, void *names, void *value, unsigned char optional));
@@ -160,8 +160,8 @@ extern "C" void *sorted_insert(void **data, unsigned elem, AHdr *header, const v
     return at;
 }
 
-// ---- install / remove "slinky_handler" in the client's netty pipeline ----
-#include "slinky/jids.h"
+// ---- install / remove "starline_handler" in the client's netty pipeline ----
+#include "starline/jids.h"
 FN(void *, get_minecraft, (Jvm *jvm));
 FN(void *, java_call_minecraft_get_net_handler, (Jvm *jvm, void *minecraft));
 FN(void *, java_get_net_handler_play_client_net_manager, (Jvm *jvm, void *net_handler_play_client));
@@ -170,7 +170,7 @@ FN(void *, java_call_channel_pipeline, (Jvm *jvm, void *channel_pipeline));
 FN(void *, java_call_channel_pipeline_get, (Jvm *jvm, void *pipe, void *cls));
 FN(void, java_call_channel_pipeline_add_before, (Jvm *jvm, void *pipe, const char *before, const char *name, jobject h));
 FN(void, java_call_channel_pipeline_remove, (Jvm *jvm, void *pipe, void *cls));
-extern "C" const char str_packet_handler[], str_slinky_handler[];
+extern "C" const char str_packet_handler[], str_starline_handler[];
 struct HClass { jclass cls; jmethodID ctor; };
 static inline __attribute__((always_inline)) int pipeline(Jvm *jvm, void **out) {
     void *minecraft = get_minecraft(jvm);
@@ -192,7 +192,7 @@ extern "C" int register_channel_class(Jvm *jvm, HClass *h) {
     JNIEnv *env = jvm->env;
     jobject object = (*env)->NewObject(env, h->cls, h->ctor);
     if (!object) return 0x7d5;
-    java_call_channel_pipeline_add_before(jvm, pipe, str_packet_handler, str_slinky_handler, object);
+    java_call_channel_pipeline_add_before(jvm, pipe, str_packet_handler, str_starline_handler, object);
     return (*env)->ExceptionCheck(env) ? 0x7d4 : 0;
 }
 extern "C" int unregister_channel_class(Jvm *jvm, HClass *h) {
@@ -204,6 +204,8 @@ extern "C" int unregister_channel_class(Jvm *jvm, HClass *h) {
     java_call_channel_pipeline_remove(jvm, pipe, h->cls);
     if ((*env)->ExceptionCheck(env)) {
         (*env)->ExceptionClear(env);
+        // Handler may have been removed concurrently by a disconnect/channel close: verify before failing.
+        if (!java_call_channel_pipeline_get(jvm, pipe, h->cls)) return 0;
         return 0x7d4;
     }
     return 0;
@@ -331,20 +333,20 @@ extern "C" void debug_free(void *p) {
     }
 }
 
-// ---- define the netty channel handler class "SlinkyChannelHandler" from the embedded class bytes ----
+// ---- define the netty channel handler class "StarlineChannelHandler" from the embedded class bytes ----
 // registers its native `onPacket(Object, boolean, long, int)` (implemented by `onPacket`), looks up the
 // constructor and keeps a global ref of the class. 0x7d0: no constructor, 0x7d5: no global ref.
 FN(int, define_class, (JNIEnv *env, const char *name, jobject loader, const jbyte *buf, jint len, const JNINativeMethod *methods,
                jclass *out));
-extern "C" const jbyte *ptr_to_str_str;   // class file bytes of SlinkyChannelHandler
+extern "C" const jbyte *ptr_to_str_str;   // class file bytes of StarlineChannelHandler
 extern "C" const jint *ptr_to_rdata_2b4bf8;    // their length
-extern "C" const char str_onpacket[], str_ljava_lang_object_zji_i[], str_slinkychannelhandler[], str_init[], str_v_in_imgui_widgets[];
+extern "C" const char str_onpacket[], str_ljava_lang_object_zji_i[], str_starlinechannelhandler[], str_init[], str_v_in_imgui_widgets[];
 extern "C" int install_packet_channel(Jvm *jvm, jobject loader, HClass *out, void *onPacket) {
     JNINativeMethod native = {(char *)str_onpacket /* "onPacket" */, (char *)str_ljava_lang_object_zji_i /* "(Ljava/lang/Object;ZJI)I" */,
                               onPacket};
     JNIEnv *env = jvm->env;
     jclass cls;
-    int error_code = define_class(env, str_slinkychannelhandler /* "SlinkyChannelHandler" */, loader, ptr_to_str_str, *ptr_to_rdata_2b4bf8, &native, &cls);
+    int error_code = define_class(env, str_starlinechannelhandler /* "StarlineChannelHandler" */, loader, ptr_to_str_str, *ptr_to_rdata_2b4bf8, &native, &cls);
     if (error_code) return error_code;
     out->ctor = (*env)->GetMethodID(env, cls, str_init /* "<init>" */, str_v_in_imgui_widgets /* "()V" */);
     if (!out->ctor) return 0x7d0;

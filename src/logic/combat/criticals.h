@@ -3,7 +3,7 @@
 // functions: gui criticals_gui, register criticals_register, status criticals_status
 // implementation: src/logic/combat/criticals.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 S(str_main_in_criticals); // "Main"
 S(str_conditions_in_criticals); // "Conditions"

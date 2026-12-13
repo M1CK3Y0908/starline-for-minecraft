@@ -3,7 +3,7 @@
 // functions: gui auto_rod_gui, register auto_rod_register
 // implementation: src/logic/utility/auto_rod.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 S(str_main_in_auto_rod); // "Main"
 S(str_throwables); // "Throwables"

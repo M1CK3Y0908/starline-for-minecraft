@@ -1,7 +1,7 @@
 // JNI: entity rotation and angle accessors.
 // cflags: /Ob1 /clang:-fno-slp-vectorize
-#include "slinky/engine.h"
-#include "slinky/jcall.h"
+#include "starline/engine.h"
+#include "starline/jcall.h"
 struct Rot { float yaw, pitch; };
 struct Vec3 { double x, y, z; };
 FN(Vec3, vec3_make, (double x, double y, double z));
@@ -262,6 +262,15 @@ extern "C" Vec3 java_get_entity_motion_x(Jvm *jvm, jobject entity) {
     Vec3 r = vec3_make(x, y, z);
     asm volatile("");
     return r;
+}
+
+// Clear the two movement-input fields that EntityLivingBase passes into
+// moveEntityWithHeading. Stasis uses this before the vanilla player update so
+// keyboard input cannot turn into a later position change after motionX/Y/Z
+// have been zeroed.
+extern "C" void java_clear_entity_living_base_move_input(Jvm *jvm, jobject entity) {
+    JCALLN(jvm, SetFloatField, entity, ids->EntityLivingBase_moveForward, 0.0f);
+    JCALLN(jvm, SetFloatField, entity, ids->EntityLivingBase_moveStrafing, 0.0f);
 }
 
 extern "C" jobject java_jni_is_instance_of_entity_living_base(Jvm *jvm, jobject candidate) {

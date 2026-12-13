@@ -1,6 +1,6 @@
 // 0x51000: cJSON (upstream source) - parse_hex4, ensure, print_string_ptr, parse_array/object
-#include "slinky/engine.h"
-#include "slinky/cjson.h"
+#include "starline/engine.h"
+#include "starline/cjson.h"
 
 extern "C" unsigned cjson_parse_hex4(const unsigned char *const input) {   // parse_hex4
     unsigned int h = 0;

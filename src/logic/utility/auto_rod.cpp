@@ -13,7 +13,7 @@
 //   auto_rod_randomised_rod_pull      helper: delay between throws (repeat mode)
 //   auto_rod_ticks_bobber_needs       helper: ticks until the bobber reaches the target
 //   auto_rod_on_tick                  every tick: the next step
-#include "slinky/engine.h"
+#include "starline/engine.h"
 
 struct Vec3 { double x, y, z; };
 struct AABB { Vec3 lo, hi; };

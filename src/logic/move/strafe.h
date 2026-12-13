@@ -3,7 +3,7 @@
 // functions: gui strafe_gui, register strafe_register
 // implementation: src/logic/move/strafe.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 S(str_strength); // "Strength"
 S(str_conditions_in_strafe); // "Conditions"

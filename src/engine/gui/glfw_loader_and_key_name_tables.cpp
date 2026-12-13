@@ -1,5 +1,5 @@
 // 0xe000: comparators, static tables
-#include "slinky/engine.h"
+#include "starline/engine.h"
 extern "C" int libc_strcmp(const char *left, const char *right);
 extern "C" int compare_cstr_ptr(const char **left, const char **right) {
     const char *x = *left;

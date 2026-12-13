@@ -13,7 +13,7 @@
 //   timer_range_hypot            helper: start the freeze
 //   timer_range_tick             every tick: during a burst attack; otherwise check if a burst is possible
 //   timer_range_render_tick      every frame: end the freeze; simulate ticks ahead to plan a burst
-#include "slinky/engine.h"
+#include "starline/engine.h"
 
 struct Vec3 { double x, y, z; };
 struct Rot { float yaw, pitch; };

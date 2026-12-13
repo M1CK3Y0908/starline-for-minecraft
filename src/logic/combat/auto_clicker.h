@@ -3,7 +3,7 @@
 // functions: gui auto_clicker_gui, register auto_clicker_register, status auto_clicker_status
 // implementation: src/logic/combat/auto_clicker.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 S(str_in_game); // "In-game"
 S(str_inventory_in_auto_clicker); // "Inventory"

@@ -3,7 +3,7 @@
 // functions: gui blink_gui, register blink_register, status blink_status
 // implementation: src/logic/utility/blink.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 S(str_main_in_blink); // "Main"
 S(str_disable_on); // "Disable on"

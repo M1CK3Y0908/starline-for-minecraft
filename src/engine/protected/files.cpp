@@ -6,8 +6,8 @@
 //   0x3f2 write failed          0x3f3 delete failed        0x3f4 file exists
 //   0x3f5 list failed           0x3f6 mkdir failed         0x3f7 list next failed
 //   0x3fa short read            0xfa0 open folder failed
-#include "slinky/engine.h"
-#include "slinky/win32.h"
+#include "starline/engine.h"
+#include "starline/win32.h"
 
 FN(unsigned long long, libc_wcslen, (const wchar_t *str));    // wcslen
 FN(unsigned long long, libc_strlen, (const char *str));        // strlen

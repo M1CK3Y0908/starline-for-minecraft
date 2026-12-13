@@ -9,8 +9,8 @@
 //
 // Callback (descriptor slot +0x1d8):
 //   chest_stealer_on_tick  every tick
-#include "slinky/engine.h"
-#include "slinky/jids.h"
+#include "starline/engine.h"
+#include "starline/jids.h"
 
 S(str_container_chest);  // "container.chest"
 S(str_container_chestdouble);  // "container.chestDouble"

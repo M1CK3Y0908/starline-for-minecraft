@@ -3,7 +3,7 @@
 // functions: gui no_hit_delay_gui, register no_hit_delay_register, status no_hit_delay_status
 // implementation: src/logic/utility/no_hit_delay.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 S(str_in_game_in_no_hit_delay); // "In-game"
 S(str_mode_in_no_hit_delay); // "mode"

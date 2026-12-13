@@ -3,7 +3,7 @@
 // functions: gui ghost_hand_gui, register ghost_hand_register
 // implementation: src/logic/block/ghost_hand.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 S(str_interact_through); // "Interact through"
 S(str_allow_while_using_in_ghost_hand); // "Allow while using"

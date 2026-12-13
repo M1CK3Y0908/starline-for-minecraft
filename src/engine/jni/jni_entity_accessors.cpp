@@ -1,7 +1,7 @@
 // JNI: entity field accessors.
 // cflags: /Ob1 /clang:-fno-slp-vectorize
-#include "slinky/engine.h"
-#include "slinky/jcall.h"
+#include "starline/engine.h"
+#include "starline/jcall.h"
 struct Rot { float yaw, pitch; };
 struct Vec3 { double x, y, z; };
 FN(Vec3, vec3_make, (double x, double y, double z));
@@ -62,22 +62,27 @@ extern "C" jobject java_get_world_loaded_tile_entity_list(Jvm *jvm, void *world)
 }
 
 extern "C" jobject java_get_chunk_storage_arrays(Jvm *jvm, void *chunk) {
+    if (!jvm || !jvm->ids || !jvm->env || !*jvm->env || !chunk || !jvm->ids->Chunk_storageArrays) return nullptr;
     return JCALL(jvm, GetObjectField, chunk, ids->Chunk_storageArrays);
 }
 
 extern "C" jint java_get_chunk_x_position(Jvm *jvm, void *chunk) {
+    if (!jvm || !jvm->ids || !jvm->env || !*jvm->env || !chunk || !jvm->ids->Chunk_xPosition) return 0;
     return JCALL(jvm, GetIntField, chunk, ids->Chunk_xPosition);
 }
 
 extern "C" jint java_get_chunk_z_position(Jvm *jvm, void *chunk) {
+    if (!jvm || !jvm->ids || !jvm->env || !*jvm->env || !chunk || !jvm->ids->Chunk_zPosition) return 0;
     return JCALL(jvm, GetIntField, chunk, ids->Chunk_zPosition);
 }
 
 extern "C" jobject java_get_id_b20(Jvm *jvm, void *object) {
+    if (!jvm || !jvm->ids || !jvm->env || !*jvm->env || !object || !jvm->ids->ExtendedBlockStorage_blockLSBArray) return nullptr;
     return JCALL(jvm, GetObjectField, object, ids->ExtendedBlockStorage_blockLSBArray);
 }
 
 extern "C" jobject java_get_chunk_provider_client(Jvm *jvm, void *chunk_provider_client) {
+    if (!jvm || !jvm->ids || !jvm->env || !*jvm->env || !chunk_provider_client || !jvm->ids->ChunkProviderClient_chunkMapping) return nullptr;
     return JCALL(jvm, GetObjectField, chunk_provider_client, ids->ChunkProviderClient_chunkMapping);
 }
 
@@ -90,6 +95,7 @@ extern "C" jobject java_get_moving_object_position_entity_hit(Jvm *jvm, void *mo
 }
 
 extern "C" jobject java_call_list_get(Jvm *jvm, void *list, int value) {
+    if (!jvm || !jvm->ids || !jvm->env || !*jvm->env || !list || !jvm->ids->List_get) return nullptr;
     return JCALLN(jvm, CallObjectMethod, list, ids->List_get, value);
 }
 
@@ -110,6 +116,7 @@ extern "C" void update_entities(Jvm *jvm, void *world) {
 }
 
 extern "C" jint java_call_list_size(Jvm *jvm, void *list) {
+    if (!jvm || !jvm->ids || !jvm->env || !*jvm->env || !list || !jvm->ids->List_size) return 0;
     return JCALLN(jvm, CallIntMethod, list, ids->List_size);
 }
 
@@ -186,7 +193,13 @@ extern "C" jobject java_call_world_get_block_state(Jvm *jvm, jobject object, job
         jobject r = JCALLN(jvm, CallObjectMethod, object, (jmethodID)ids->World_getBlockState, pos);
         return get_block_from_pos(jvm, r);
     }
-    return JNI(jvm)->CallObjectMethod(jvm->env, object, (jmethodID)jvm->ids->World_getBlock, x, y, z);
+    if (jvm->ids->variant != 0) {
+        return java_call_variant(jvm, object, x, y, z);
+    }
+    if (jvm->ids->World_getBlock) {
+        return JNI(jvm)->CallObjectMethod(jvm->env, object, (jmethodID)jvm->ids->World_getBlock, x, y, z);
+    }
+    return nullptr;
 }
 extern "C" jboolean set_block_state(Jvm *jvm, jobject object, int a, int b, int c, void *d, int e, int f) {
     return JNI(jvm)->CallBooleanMethod(jvm->env, object, (jmethodID)jvm->ids->World_setBlock, a, b, c, d, e, f);
@@ -200,13 +213,17 @@ extern "C" jobject java_world_ray_trace_blocks(Jvm *jvm, jobject object, void *o
     return JNI(jvm)->CallObjectMethod(jvm->env, object, (jmethodID)jvm->ids->World_rayTraceBlocks, other_object, b, c_, d_, e_);
 }
 extern "C" jobject java_world_get_chunk_from_chunk_coords(Jvm *jvm, jobject object, int a, int b) {
+    if (!jvm || !jvm->ids || !jvm->env || !*jvm->env || !object || !jvm->ids->World_getChunkFromChunkCoords) return nullptr;
     return JNI(jvm)->CallObjectMethod(jvm->env, object, (jmethodID)jvm->ids->World_getChunkFromChunkCoords, a, b);
 }
 extern "C" void update_chunk(Jvm *jvm, jobject object, int a, int b, int c, int d, int e, int f) {
     JNI(jvm)->CallVoidMethod(jvm->env, object, (jmethodID)jvm->ids->World_markBlockRangeForRenderUpdate, a, b, c, d, e, f);
 }
 extern "C" jobject java_get_world_chunk_provider_client(Jvm *jvm, jobject chunk_provider_client) {
+    if (!jvm || !jvm->ids || !jvm->env || !*jvm->env || !chunk_provider_client ||
+        !jvm->ids->World_chunkProvider || !jvm->ids->ChunkProviderClient) return nullptr;
     jobject x = JCALLN(jvm, GetObjectField, chunk_provider_client, (jfieldID)ids->World_chunkProvider);
+    if (!x) return nullptr;
     return JCALLN(jvm, IsInstanceOf, x, (jclass)ids->ChunkProviderClient) ? x : nullptr;
 }
 extern "C" void set_block_meta(Jvm *jvm, jobject object, int a, int b) {

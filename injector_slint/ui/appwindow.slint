@@ -1,0 +1,1318 @@
+import { ScrollView } from "std-widgets.slint";
+
+// 亚克力 / 云母磨砂玻璃容器 (纯中性石墨灰，无蓝紫色偏)
+component AcrylicCard inherits Rectangle {
+    background: #17171ad8;
+    border-width: 1px;
+    border-color: #ffffff18;
+    border-radius: 10px;
+}
+
+// 统一按钮组件
+component StarlineButton inherits Rectangle {
+    in property <string> text: "确定";
+    in property <bool> primary: true;
+    in property <bool> enabled: true;
+    callback clicked();
+
+    height: 38px;
+    border-radius: 7px;
+    background: !root.enabled
+        ? #232327
+        : (touch.pressed
+            ? (root.primary ? #d95a00 : #1d1d21)
+            : (touch.has-hover
+                ? (root.primary ? #ff7d24 : #2a2a30)
+                : (root.primary ? #ff6b00 : #202024)));
+    border-width: root.primary ? 0px : 1px;
+    border-color: touch.has-hover ? #ffffff2a : #ffffff18;
+
+    animate background { duration: 140ms; easing: ease-out; }
+    animate border-color { duration: 140ms; easing: ease-out; }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+
+    Text {
+        text: root.text;
+        font-size: 13px;
+        font-weight: 600;
+        font-family: "Microsoft YaHei UI";
+        color: !root.enabled ? #686870 : #ffffff;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+// 磨砂暗色输入框
+component StarlineInput inherits Rectangle {
+    in property <string> placeholder: "";
+    in-out property <string> text: "";
+    in property <InputType> input-type: InputType.text;
+    callback edited(string);
+    callback accepted();
+
+    height: 38px;
+    border-radius: 7px;
+    background: input.has-focus ? #141417 : #111114cc;
+    border-width: 1px;
+    border-color: input.has-focus ? #ff6b00 : #ffffff1c;
+
+    animate border-color { duration: 150ms; easing: ease-out; }
+    animate background { duration: 150ms; easing: ease-out; }
+
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        input := TextInput {
+            text <=> root.text;
+            input-type: root.input-type;
+            font-size: 13px;
+            font-family: "Microsoft YaHei UI";
+            color: #f4f4f5;
+            selection-background-color: #ff6b0066;
+            vertical-alignment: center;
+            edited => { root.edited(self.text); }
+            accepted => { root.accepted(); }
+        }
+    }
+
+    if root.text == "" && !input.has-focus : Text {
+        x: 12px;
+        y: (root.height - self.height) / 2;
+        text: root.placeholder;
+        font-size: 13px;
+        font-family: "Microsoft YaHei UI";
+        color: #63636b;
+        vertical-alignment: center;
+    }
+}
+
+// 复选框
+component StarlineCheckBox inherits Rectangle {
+    in-out property <bool> checked: false;
+    in property <string> text: "";
+    callback toggled();
+
+    height: 24px;
+
+    HorizontalLayout {
+        spacing: 8px;
+        alignment: start;
+        Rectangle {
+            width: 17px;
+            height: 17px;
+            y: (parent.height - self.height) / 2;
+            border-radius: 4px;
+            border-width: 1px;
+            border-color: root.checked ? #ff6b00 : #ffffff2e;
+            background: root.checked ? #ff6b00 : #141417;
+            animate background { duration: 130ms; easing: ease-out; }
+            animate border-color { duration: 130ms; easing: ease-out; }
+
+            if root.checked : Path {
+                width: 11px;
+                height: 11px;
+                x: 3px;
+                y: 3px;
+                viewbox-width: 24;
+                viewbox-height: 24;
+                stroke: #ffffff;
+                stroke-width: 3px;
+                commands: "M4 12 L10 18 L20 6";
+            }
+        }
+        Text {
+            text: root.text;
+            font-size: 12px;
+            font-family: "Microsoft YaHei UI";
+            color: #a1a1aa;
+            vertical-alignment: center;
+        }
+    }
+
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.checked = !root.checked;
+            root.toggled();
+        }
+    }
+}
+
+// 矢量图标组件 (使用标准 SVG 路径)
+component VectorIcon inherits Rectangle {
+    in property <string> commands: "";
+    in property <color> icon-color: #a1a1aa;
+    in property <length> icon-size: 16px;
+
+    width: root.icon-size;
+    height: root.icon-size;
+
+    Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        stroke: root.icon-color;
+        stroke-width: 1.8px;
+        commands: root.commands;
+        animate stroke { duration: 140ms; easing: ease-out; }
+    }
+}
+
+// 侧边栏导航项
+component SidebarItem inherits Rectangle {
+    in property <string> title: "";
+    in property <string> icon-commands: "";
+    in property <bool> active: false;
+    callback clicked();
+
+    height: 42px;
+    border-radius: 8px;
+    background: root.active ? #ffffff14 : (touch.has-hover ? #ffffff0a : #00000000);
+    border-width: 1px;
+    border-color: root.active ? #ffffff18 : #00000000;
+
+    animate background { duration: 140ms; easing: ease-out; }
+    animate border-color { duration: 140ms; easing: ease-out; }
+
+    // 左侧指示竖条
+    Rectangle {
+        x: 0px;
+        y: root.active ? 11px : 21px;
+        width: 3px;
+        height: root.active ? 20px : 0px;
+        border-radius: 2px;
+        background: #ff6b00;
+        animate height { duration: 180ms; easing: ease-out; }
+        animate y { duration: 180ms; easing: ease-out; }
+    }
+
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        spacing: 11px;
+        alignment: start;
+
+        VectorIcon {
+            y: (parent.height - self.height) / 2;
+            commands: root.icon-commands;
+            icon-size: 16px;
+            icon-color: root.active ? #ff6b00 : (touch.has-hover ? #e4e4e7 : #8a8a93);
+        }
+
+        Text {
+            text: root.title;
+            font-size: 13px;
+            font-weight: root.active ? 600 : 400;
+            font-family: "Microsoft YaHei UI";
+            color: root.active ? #ffffff : (touch.has-hover ? #e4e4e7 : #a1a1aa);
+            vertical-alignment: center;
+            animate color { duration: 140ms; }
+        }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// 版本标签芯片
+component VersionPill inherits Rectangle {
+    in property <string> label: "";
+    height: 30px;
+    border-radius: 6px;
+    background: #1f1f23cc;
+    border-width: 1px;
+    border-color: #ffffff16;
+
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 6px;
+        Rectangle {
+            width: 6px;
+            height: 6px;
+            border-radius: 3px;
+            background: #ff6b00;
+            y: (parent.height - self.height) / 2;
+        }
+        Text {
+            text: root.label;
+            font-size: 12px;
+            font-family: "Microsoft YaHei UI";
+            color: #e4e4e7;
+            vertical-alignment: center;
+        }
+    }
+}
+
+// 窗口控制按钮 (最小化 / 最大化 / 关闭)
+component WinCtrlButton inherits Rectangle {
+    in property <string> icon-commands: "";
+    in property <bool> is-close: false;
+    callback clicked();
+
+    width: 38px;
+    height: 30px;
+    border-radius: 6px;
+    background: touch.pressed
+        ? (root.is-close ? #b91c1c : #ffffff18)
+        : (touch.has-hover ? (root.is-close ? #dc2626 : #ffffff12) : #00000000);
+    animate background { duration: 120ms; easing: ease-out; }
+
+    VectorIcon {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        commands: root.icon-commands;
+        icon-size: 13px;
+        icon-color: (touch.has-hover && root.is-close) ? #ffffff : (touch.has-hover ? #ffffff : #a1a1aa);
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// 边缘缩放手柄
+component ResizeHandle inherits TouchArea {
+    in property <int> edge-mask: 0;
+    callback begin-resize(int);
+    callback update-resize();
+    callback end-resize();
+
+    pointer-event(ev) => {
+        if (ev.kind == PointerEventKind.down && ev.button == PointerEventButton.left) {
+            root.begin-resize(root.edge-mask);
+        } else if (ev.kind == PointerEventKind.up || ev.kind == PointerEventKind.cancel) {
+            root.end-resize();
+        }
+    }
+    moved => {
+        if (self.pressed) {
+            root.update-resize();
+        }
+    }
+}
+
+// 主窗口 (无系统标题栏 + 透明圆角窗口 + 自由缩放)
+export component AppWindow inherits Window {
+    title: "Starline";
+    no-frame: true;
+    min-width: 820px;
+    min-height: 540px;
+    preferred-width: 960px;
+    preferred-height: 640px;
+    background: transparent;
+
+    in-out property <bool> is_maximized: false;
+
+    // 页面状态
+    in-out property <int> active_view: 0;       // 0 = 登录注册, 1 = 主界面
+    in-out property <int> auth_tab: 0;          // 0 = 登录, 1 = 注册
+    in-out property <int> sidebar_tab: 0;       // 0 = 主页, 1 = 账号, 2 = 注入
+
+    // 服务端状态
+    in-out property <string> server_status: "连接中";
+    in-out property <string> dll_version: "1.0.8";
+
+    // 登录与注册字段
+    in-out property <string> login_user: "";
+    in-out property <string> login_pass: "";
+    in-out property <bool> remember_token: true;
+    in-out property <string> reg_user: "";
+    in-out property <string> reg_pass: "";
+    in-out property <string> reg_pass_confirm: "";
+    in-out property <string> auth_msg: "";
+    in-out property <bool> auth_msg_is_error: true;
+
+    // 主页用户信息 (头像、用户名、剩余时长、支持版本、更新日志)
+    in-out property <image> user_avatar;
+    in-out property <bool> has_avatar: false;
+    in-out property <string> user_initial: "S";
+    in-out property <string> current_username: "";
+    in-out property <string> current_role: "USER";
+    in-out property <string> current_expires: "";
+    in-out property <string> remaining_time_text: "未激活";
+    in-out property <bool> subscription_active: false;
+    in-out property <[string]> supported_versions: [
+        "Minecraft 1.8.9 Vanilla",
+        "Minecraft 1.8.9 Forge",
+        "Minecraft 1.8.9 OptiFine",
+        "Lunar Client 1.8.9",
+        "Badlion Client 1.8.9",
+        "Feather Client 1.8.9"
+    ];
+    in-out property <string> changelog_text: "v1.0.8\n- Backtrack 服务端位置碰撞箱渲染与动画开关\n- BedWars 己方床位白名单保护\n- IRC 与心跳同步合并，按游戏名称匹配同步";
+
+    // 账号相关 (卡密激活、密码更改)
+    in-out property <string> card_key_input: "";
+    in-out property <string> card_msg: "";
+    in-out property <bool> card_msg_is_error: false;
+    in-out property <string> pwd_old_input: "";
+    in-out property <string> pwd_new_input: "";
+    in-out property <string> pwd_confirm_input: "";
+    in-out property <string> pwd_msg: "";
+    in-out property <bool> pwd_msg_is_error: false;
+
+    // 注入相关
+    in-out property <bool> game_detected: false;
+    in-out property <string> game_process_text: "等待游戏进程启动";
+    in-out property <bool> auto_inject: false;
+    in-out property <int> inject_progress: 0;
+    in-out property <string> inject_status_text: "就绪";
+    in-out property <bool> is_injecting: false;
+    in-out property <string> console_log: "";
+
+    // 回调
+    callback login_requested();
+    callback register_requested();
+    callback logout_requested();
+    callback card_activate_requested();
+    callback change_password_requested();
+    callback inject_requested();
+
+    // 窗口控制与缩放回调
+    callback window_drag_requested();
+    callback window_minimize_requested();
+    callback window_maximize_requested();
+    callback window_close_requested();
+    callback window_resize_begin(int);
+    callback window_resize_update();
+    callback window_resize_end();
+
+    // 圆角主容器 (无系统标题栏，内置磨砂圆角外框与自定义顶部拖拽控制栏)
+    Rectangle {
+        x: 0; y: 0;
+        width: parent.width;
+        height: parent.height;
+        border-radius: root.is_maximized ? 0px : 14px;
+        clip: true;
+        background: @linear-gradient(145deg, #161618 0%, #0e0e10 55%, #121110 100%);
+        border-width: root.is_maximized ? 0px : 1px;
+        border-color: #ffffff20;
+
+        VerticalLayout {
+            // 顶部隐形集成拖拽栏 + 右侧极简窗口按钮
+            Rectangle {
+                height: 36px;
+                background: #00000000;
+
+                // 拖拽区域 (覆盖按钮以外的整条顶部区域)
+                TouchArea {
+                    x: 0; y: 0;
+                    width: parent.width - 130px;
+                    height: parent.height;
+                    pointer-event(ev) => {
+                        if (ev.kind == PointerEventKind.down && ev.button == PointerEventButton.left) {
+                            root.window_drag_requested();
+                        }
+                    }
+                    double-clicked => {
+                        root.window_maximize_requested();
+                    }
+                }
+
+                HorizontalLayout {
+                    padding-left: 16px;
+                    padding-right: 8px;
+                    alignment: space-between;
+
+                    // 未登录时左上角轻显示标题，登录后由左侧边栏承载品牌标识
+                    HorizontalLayout {
+                        spacing: 8px;
+                        alignment: start;
+                        if root.active_view == 0 : Rectangle {
+                            width: 7px; height: 7px;
+                            border-radius: 4px;
+                            background: #ff6b00;
+                            y: (parent.height - self.height) / 2;
+                        }
+                        if root.active_view == 0 : Text {
+                            text: "STARLINE";
+                            font-size: 12px;
+                            font-weight: 700;
+                            font-family: "Segoe UI";
+                            color: #a1a1aa;
+                            letter-spacing: 1.5px;
+                            vertical-alignment: center;
+                        }
+                    }
+
+                    // 右上角 最小化 / 最大化 / 关闭
+                    HorizontalLayout {
+                        spacing: 2px;
+                        padding-top: 3px;
+                        padding-bottom: 3px;
+
+                        WinCtrlButton {
+                            icon-commands: "M5 12 H19";
+                            clicked => { root.window_minimize_requested(); }
+                        }
+                        WinCtrlButton {
+                            icon-commands: root.is_maximized ? "M8 8 H18 V18 H8 Z M6 14 V6 H14" : "M5 5 H19 V19 H5 Z";
+                            clicked => { root.window_maximize_requested(); }
+                        }
+                        WinCtrlButton {
+                            is-close: true;
+                            icon-commands: "M6 6 L18 18 M18 6 L6 18";
+                            clicked => { root.window_close_requested(); }
+                        }
+                    }
+                }
+
+                // 顶栏底部极细分隔线
+                Rectangle {
+                    x: 0;
+                    y: parent.height - 1px;
+                    width: parent.width;
+                    height: 1px;
+                    background: #ffffff0e;
+                }
+            }
+
+            // 主体内容区域
+            Rectangle {
+                vertical-stretch: 1;
+                background: #00000000;
+
+    // =========================================================================
+    // 视图 0: 登录与注册 (居中置于主框架正中间)
+    // =========================================================================
+    if root.active_view == 0 : HorizontalLayout {
+        alignment: center;
+        VerticalLayout {
+            alignment: center;
+
+            AcrylicCard {
+                width: 400px;
+                background: #18181be8;
+                border-color: #ffffff1c;
+                border-radius: 12px;
+
+                VerticalLayout {
+                    padding: 30px;
+                    spacing: 16px;
+
+                    // 标题
+                    HorizontalLayout {
+                        alignment: center;
+                        spacing: 10px;
+                        Rectangle {
+                            width: 9px; height: 9px;
+                            border-radius: 5px;
+                            background: #ff6b00;
+                            y: (parent.height - self.height) / 2;
+                        }
+                        Text {
+                            text: "STARLINE";
+                            font-size: 20px;
+                            font-weight: 700;
+                            font-family: "Segoe UI";
+                            color: #ffffff;
+                            letter-spacing: 2px;
+                        }
+                    }
+
+                    // 登录 / 注册 切换栏
+                    Rectangle {
+                        height: 36px;
+                        border-radius: 7px;
+                        background: #101012;
+                        border-width: 1px;
+                        border-color: #ffffff14;
+
+                        HorizontalLayout {
+                            padding: 3px;
+                            spacing: 4px;
+
+                            Rectangle {
+                                border-radius: 5px;
+                                background: root.auth_tab == 0 ? #27272b : #00000000;
+                                animate background { duration: 150ms; easing: ease-out; }
+                                Text {
+                                    text: "登录";
+                                    font-size: 13px;
+                                    font-weight: root.auth_tab == 0 ? 600 : 400;
+                                    font-family: "Microsoft YaHei UI";
+                                    color: root.auth_tab == 0 ? #ffffff : #8a8a93;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                                TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => { root.auth_tab = 0; root.auth_msg = ""; }
+                                }
+                            }
+
+                            Rectangle {
+                                border-radius: 5px;
+                                background: root.auth_tab == 1 ? #27272b : #00000000;
+                                animate background { duration: 150ms; easing: ease-out; }
+                                Text {
+                                    text: "注册";
+                                    font-size: 13px;
+                                    font-weight: root.auth_tab == 1 ? 600 : 400;
+                                    font-family: "Microsoft YaHei UI";
+                                    color: root.auth_tab == 1 ? #ffffff : #8a8a93;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                                TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => { root.auth_tab = 1; root.auth_msg = ""; }
+                                }
+                            }
+                        }
+                    }
+
+                    // 状态消息提示
+                    if root.auth_msg != "" : Rectangle {
+                        height: 34px;
+                        border-radius: 6px;
+                        background: root.auth_msg_is_error ? #2e1515 : #142b1c;
+                        border-width: 1px;
+                        border-color: root.auth_msg_is_error ? #7f2424 : #22663a;
+                        Text {
+                            text: root.auth_msg;
+                            font-size: 12px;
+                            font-family: "Microsoft YaHei UI";
+                            color: root.auth_msg_is_error ? #fca5a5 : #86efac;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                    }
+
+                    // 登录表单
+                    if root.auth_tab == 0 : VerticalLayout {
+                        spacing: 12px;
+                        StarlineInput {
+                            placeholder: "用户名";
+                            text <=> root.login_user;
+                        }
+                        StarlineInput {
+                            placeholder: "密码";
+                            input-type: InputType.password;
+                            text <=> root.login_pass;
+                            accepted => { root.login_requested(); }
+                        }
+                        StarlineCheckBox {
+                            text: "保存凭据";
+                            checked <=> root.remember_token;
+                        }
+                        StarlineButton {
+                            text: "登录";
+                            primary: true;
+                            clicked => { root.login_requested(); }
+                        }
+                    }
+
+                    // 注册表单
+                    if root.auth_tab == 1 : VerticalLayout {
+                        spacing: 12px;
+                        StarlineInput {
+                            placeholder: "用户名 (3-16位字母、数字或下划线)";
+                            text <=> root.reg_user;
+                        }
+                        StarlineInput {
+                            placeholder: "密码 (6-32位)";
+                            input-type: InputType.password;
+                            text <=> root.reg_pass;
+                        }
+                        StarlineInput {
+                            placeholder: "确认密码";
+                            input-type: InputType.password;
+                            text <=> root.reg_pass_confirm;
+                            accepted => { root.register_requested(); }
+                        }
+                        StarlineButton {
+                            text: "注册";
+                            primary: true;
+                            clicked => { root.register_requested(); }
+                        }
+                    }
+
+                    // 节点连接状态
+                    HorizontalLayout {
+                        alignment: center;
+                        spacing: 6px;
+                        Rectangle {
+                            width: 6px; height: 6px;
+                            border-radius: 3px;
+                            y: (parent.height - self.height) / 2;
+                            background: root.server_status == "ONLINE" ? #22c55e : #71717a;
+                        }
+                        Text {
+                            text: "154.12.90.5:8080  |  " + root.server_status;
+                            font-size: 11px;
+                            font-family: "Segoe UI";
+                            color: #71717a;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // =========================================================================
+    // 视图 1: 登录后主界面 (左侧边栏 + 右侧内容区)
+    // =========================================================================
+    if root.active_view == 1 : HorizontalLayout {
+        // 左侧亚克力侧边栏
+        Rectangle {
+            width: 204px;
+            background: #141416e0;
+            border-width: 1px;
+            border-color: #ffffff14;
+
+            VerticalLayout {
+                padding: 16px;
+                spacing: 8px;
+
+                // 顶部品牌区
+                HorizontalLayout {
+                    padding-top: 4px;
+                    padding-bottom: 8px;
+                    padding-left: 6px;
+                    spacing: 9px;
+                    alignment: start;
+
+                    Rectangle {
+                        width: 9px; height: 9px;
+                        border-radius: 5px;
+                        background: #ff6b00;
+                        y: (parent.height - self.height) / 2;
+                    }
+                    Text {
+                        text: "STARLINE";
+                        font-size: 16px;
+                        font-weight: 700;
+                        font-family: "Segoe UI";
+                        color: #ffffff;
+                        letter-spacing: 1.5px;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        text: root.dll_version;
+                        font-size: 11px;
+                        font-family: "Segoe UI";
+                        color: #71717a;
+                        vertical-alignment: center;
+                    }
+                }
+
+                Rectangle { height: 1px; background: #ffffff12; }
+
+                // 侧边栏 1: 主页
+                SidebarItem {
+                    title: "主页";
+                    icon-commands: "M3 10.5 L12 3 L21 10.5 V20 H15 V14 H9 V20 H3 Z";
+                    active: root.sidebar_tab == 0;
+                    clicked => { root.sidebar_tab = 0; }
+                }
+
+                // 侧边栏 2: 账号
+                SidebarItem {
+                    title: "账号";
+                    icon-commands: "M12 12 C14.5 12 16.5 10 16.5 7.5 C16.5 5 14.5 3 12 3 C9.5 3 7.5 5 7.5 7.5 C7.5 10 9.5 12 12 12 Z M4 21 C4 17 7.5 15 12 15 C16.5 15 20 17 20 21";
+                    active: root.sidebar_tab == 1;
+                    clicked => { root.sidebar_tab = 1; }
+                }
+
+                // 侧边栏 3: 注入
+                SidebarItem {
+                    title: "注入";
+                    icon-commands: "M13 2 L4 14 H11 L10 22 L20 10 H13 Z";
+                    active: root.sidebar_tab == 2;
+                    clicked => { root.sidebar_tab = 2; }
+                }
+
+                Rectangle { } // 弹性占位
+
+                Rectangle { height: 1px; background: #ffffff12; }
+
+                // 节点信息
+                HorizontalLayout {
+                    padding-left: 6px;
+                    padding-top: 4px;
+                    padding-bottom: 4px;
+                    spacing: 6px;
+                    Rectangle {
+                        width: 6px; height: 6px;
+                        border-radius: 3px;
+                        background: root.server_status == "ONLINE" ? #22c55e : #71717a;
+                        y: (parent.height - self.height) / 2;
+                    }
+                    Text {
+                        text: "154.12.90.5:8080";
+                        font-size: 11px;
+                        font-family: "Segoe UI";
+                        color: #71717a;
+                        vertical-alignment: center;
+                    }
+                }
+
+                // 退出登录
+                StarlineButton {
+                    text: "退出登录";
+                    primary: false;
+                    height: 34px;
+                    clicked => { root.logout_requested(); }
+                }
+            }
+        }
+
+        // 右侧主内容区
+        Rectangle {
+            background: #00000000;
+
+            // =================================================================
+            // 页面 0: 主页 (上: 头像/用户名/剩余时长 | 中: 支持版本 | 下: 更新日志)
+            // =================================================================
+            if root.sidebar_tab == 0 : ScrollView {
+                VerticalLayout {
+                    padding: 24px;
+                    spacing: 16px;
+
+                    // 1. 中间偏上: 头像、用户名与剩余时长
+                    AcrylicCard {
+                        VerticalLayout {
+                            padding: 24px;
+                            spacing: 12px;
+                            alignment: center;
+
+                            // 圆形头像
+                            HorizontalLayout {
+                                alignment: center;
+                                Rectangle {
+                                    width: 74px;
+                                    height: 74px;
+                                    border-radius: 37px;
+                                    clip: true;
+                                    background: #1f1f23;
+                                    border-width: 2px;
+                                    border-color: #ff6b00;
+
+                                    if root.has_avatar : Image {
+                                        width: parent.width;
+                                        height: parent.height;
+                                        source: root.user_avatar;
+                                        image-fit: cover;
+                                    }
+
+                                    if !root.has_avatar : Text {
+                                        text: root.user_initial;
+                                        font-size: 30px;
+                                        font-weight: 700;
+                                        font-family: "Segoe UI";
+                                        color: #ffffff;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                            }
+
+                            // 用户名 + 身份标签
+                            HorizontalLayout {
+                                alignment: center;
+                                spacing: 8px;
+
+                                Text {
+                                    text: root.current_username;
+                                    font-size: 20px;
+                                    font-weight: 700;
+                                    font-family: "Microsoft YaHei UI";
+                                    color: #ffffff;
+                                    vertical-alignment: center;
+                                }
+
+                                Rectangle {
+                                    height: 22px;
+                                    border-radius: 5px;
+                                    background: root.current_role == "ADMIN" ? #33190c : #27272b;
+                                    border-width: 1px;
+                                    border-color: root.current_role == "ADMIN" ? #ff6b0088 : #ffffff1c;
+                                    HorizontalLayout {
+                                        padding-left: 8px;
+                                        padding-right: 8px;
+                                        Text {
+                                            text: root.current_role;
+                                            font-size: 11px;
+                                            font-weight: 600;
+                                            font-family: "Segoe UI";
+                                            color: root.current_role == "ADMIN" ? #ff8533 : #d4d4d8;
+                                            vertical-alignment: center;
+                                        }
+                                    }
+                                }
+                            }
+
+                            // 剩余时长
+                            HorizontalLayout {
+                                alignment: center;
+                                Rectangle {
+                                    height: 32px;
+                                    border-radius: 6px;
+                                    background: #111114;
+                                    border-width: 1px;
+                                    border-color: #ffffff14;
+                                    HorizontalLayout {
+                                        padding-left: 14px;
+                                        padding-right: 14px;
+                                        spacing: 8px;
+                                        Text {
+                                            text: "剩余时长";
+                                            font-size: 12px;
+                                            font-family: "Microsoft YaHei UI";
+                                            color: #8a8a93;
+                                            vertical-alignment: center;
+                                        }
+                                        Text {
+                                            text: root.remaining_time_text;
+                                            font-size: 13px;
+                                            font-weight: 600;
+                                            font-family: "Microsoft YaHei UI";
+                                            color: root.subscription_active ? #22c55e : #ef4444;
+                                            vertical-alignment: center;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // 2. 中间: 支持的版本
+                    AcrylicCard {
+                        VerticalLayout {
+                            padding: 20px;
+                            spacing: 12px;
+
+                            HorizontalLayout {
+                                spacing: 8px;
+                                VectorIcon {
+                                    y: (parent.height - self.height) / 2;
+                                    commands: "M4 6 H20 M4 12 H20 M4 18 H14";
+                                    icon-size: 15px;
+                                    icon-color: #ff6b00;
+                                }
+                                Text {
+                                    text: "支持版本";
+                                    font-size: 14px;
+                                    font-weight: 600;
+                                    font-family: "Microsoft YaHei UI";
+                                    color: #ffffff;
+                                }
+                            }
+
+                            // 两行三列网格展示版本标签
+                            VerticalLayout {
+                                spacing: 8px;
+                                HorizontalLayout {
+                                    spacing: 8px;
+                                    for ver[i] in root.supported_versions : Rectangle {
+                                        visible: i < 3;
+                                        height: i < 3 ? 30px : 0px;
+                                        horizontal-stretch: i < 3 ? 1 : 0;
+                                        if i < 3 : VersionPill {
+                                            width: parent.width;
+                                            label: ver;
+                                        }
+                                    }
+                                }
+                                HorizontalLayout {
+                                    spacing: 8px;
+                                    for ver[i] in root.supported_versions : Rectangle {
+                                        visible: i >= 3 && i < 6;
+                                        height: (i >= 3 && i < 6) ? 30px : 0px;
+                                        horizontal-stretch: (i >= 3 && i < 6) ? 1 : 0;
+                                        if i >= 3 && i < 6 : VersionPill {
+                                            width: parent.width;
+                                            label: ver;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // 3. 最下面: 更新日志
+                    AcrylicCard {
+                        VerticalLayout {
+                            padding: 20px;
+                            spacing: 10px;
+
+                            HorizontalLayout {
+                                spacing: 8px;
+                                VectorIcon {
+                                    y: (parent.height - self.height) / 2;
+                                    commands: "M12 8 V12 L15 14 M21 12 C21 17 17 21 12 21 C7 21 3 17 3 12 C3 7 7 3 12 3 C17 3 21 7 21 12 Z";
+                                    icon-size: 15px;
+                                    icon-color: #ff6b00;
+                                }
+                                Text {
+                                    text: "更新日志";
+                                    font-size: 14px;
+                                    font-weight: 600;
+                                    font-family: "Microsoft YaHei UI";
+                                    color: #ffffff;
+                                }
+                            }
+
+                            Text {
+                                text: root.changelog_text;
+                                font-size: 13px;
+                                font-family: "Microsoft YaHei UI";
+                                color: #a1a1aa;
+                                wrap: word-wrap;
+                            }
+                        }
+                    }
+                }
+            }
+
+            // =================================================================
+            // 页面 1: 账号相关 (卡密激活 + 密码更改)
+            // =================================================================
+            if root.sidebar_tab == 1 : ScrollView {
+                VerticalLayout {
+                    padding: 24px;
+                    spacing: 16px;
+
+                    // 卡密激活
+                    AcrylicCard {
+                        VerticalLayout {
+                            padding: 22px;
+                            spacing: 12px;
+
+                            HorizontalLayout {
+                                spacing: 8px;
+                                VectorIcon {
+                                    y: (parent.height - self.height) / 2;
+                                    commands: "M21 7 H3 V17 H21 Z M7 12 H11";
+                                    icon-size: 16px;
+                                    icon-color: #ff6b00;
+                                }
+                                Text {
+                                    text: "卡密激活";
+                                    font-size: 14px;
+                                    font-weight: 600;
+                                    font-family: "Microsoft YaHei UI";
+                                    color: #ffffff;
+                                }
+                            }
+
+                            if root.card_msg != "" : Rectangle {
+                                height: 32px;
+                                border-radius: 6px;
+                                background: root.card_msg_is_error ? #2e1515 : #142b1c;
+                                border-width: 1px;
+                                border-color: root.card_msg_is_error ? #7f2424 : #22663a;
+                                Text {
+                                    text: root.card_msg;
+                                    font-size: 12px;
+                                    font-family: "Microsoft YaHei UI";
+                                    color: root.card_msg_is_error ? #fca5a5 : #86efac;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                            }
+
+                            HorizontalLayout {
+                                spacing: 10px;
+                                StarlineInput {
+                                    placeholder: "输入卡密";
+                                    text <=> root.card_key_input;
+                                    accepted => { root.card_activate_requested(); }
+                                }
+                                StarlineButton {
+                                    text: "激活";
+                                    primary: true;
+                                    width: 100px;
+                                    clicked => { root.card_activate_requested(); }
+                                }
+                            }
+                        }
+                    }
+
+                    // 密码更改
+                    AcrylicCard {
+                        VerticalLayout {
+                            padding: 22px;
+                            spacing: 12px;
+
+                            HorizontalLayout {
+                                spacing: 8px;
+                                VectorIcon {
+                                    y: (parent.height - self.height) / 2;
+                                    commands: "M7 11 V7 C7 4.2 9.2 2 12 2 C14.8 2 17 4.2 17 7 V11 M5 11 H19 V21 H5 Z";
+                                    icon-size: 16px;
+                                    icon-color: #ff6b00;
+                                }
+                                Text {
+                                    text: "密码更改";
+                                    font-size: 14px;
+                                    font-weight: 600;
+                                    font-family: "Microsoft YaHei UI";
+                                    color: #ffffff;
+                                }
+                            }
+
+                            if root.pwd_msg != "" : Rectangle {
+                                height: 32px;
+                                border-radius: 6px;
+                                background: root.pwd_msg_is_error ? #2e1515 : #142b1c;
+                                border-width: 1px;
+                                border-color: root.pwd_msg_is_error ? #7f2424 : #22663a;
+                                Text {
+                                    text: root.pwd_msg;
+                                    font-size: 12px;
+                                    font-family: "Microsoft YaHei UI";
+                                    color: root.pwd_msg_is_error ? #fca5a5 : #86efac;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                            }
+
+                            VerticalLayout {
+                                spacing: 10px;
+                                StarlineInput {
+                                    placeholder: "原密码";
+                                    input-type: InputType.password;
+                                    text <=> root.pwd_old_input;
+                                }
+                                StarlineInput {
+                                    placeholder: "新密码 (6-32位)";
+                                    input-type: InputType.password;
+                                    text <=> root.pwd_new_input;
+                                }
+                                StarlineInput {
+                                    placeholder: "确认新密码";
+                                    input-type: InputType.password;
+                                    text <=> root.pwd_confirm_input;
+                                    accepted => { root.change_password_requested(); }
+                                }
+                                StarlineButton {
+                                    text: "保存密码";
+                                    primary: true;
+                                    clicked => { root.change_password_requested(); }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // =================================================================
+            // 页面 2: 注入
+            // =================================================================
+            if root.sidebar_tab == 2 : VerticalLayout {
+                padding: 24px;
+                spacing: 16px;
+
+                // 进程状态卡片
+                AcrylicCard {
+                    VerticalLayout {
+                        padding: 20px;
+                        spacing: 12px;
+
+                        HorizontalLayout {
+                            spacing: 8px;
+                            VectorIcon {
+                                y: (parent.height - self.height) / 2;
+                                commands: "M4 5 H20 V16 H4 Z M9 20 H15 M12 16 V20";
+                                icon-size: 16px;
+                                icon-color: #ff6b00;
+                            }
+                            Text {
+                                text: "目标进程";
+                                font-size: 14px;
+                                font-weight: 600;
+                                font-family: "Microsoft YaHei UI";
+                                color: #ffffff;
+                            }
+                        }
+
+                        HorizontalLayout {
+                            spacing: 10px;
+                            Rectangle {
+                                width: 10px; height: 10px;
+                                border-radius: 5px;
+                                background: root.game_detected ? #22c55e : #52525b;
+                                y: (parent.height - self.height) / 2;
+                                animate background { duration: 150ms; }
+                            }
+                            Text {
+                                text: root.game_process_text;
+                                font-size: 13px;
+                                font-family: "Microsoft YaHei UI";
+                                color: root.game_detected ? #ffffff : #a1a1aa;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+                }
+
+                // 注入控制卡片
+                AcrylicCard {
+                    VerticalLayout {
+                        padding: 20px;
+                        spacing: 14px;
+
+                        StarlineCheckBox {
+                            text: "检测到游戏进程时自动注入";
+                            checked <=> root.auto_inject;
+                        }
+
+                        // 进度条
+                        Rectangle {
+                            height: 6px;
+                            border-radius: 3px;
+                            background: #222226;
+
+                            Rectangle {
+                                x: 0; y: 0;
+                                width: (parent.width * root.inject_progress) / 100;
+                                height: parent.height;
+                                border-radius: 3px;
+                                background: #ff6b00;
+                                animate width { duration: 160ms; easing: ease-out; }
+                            }
+                        }
+
+                        HorizontalLayout {
+                            Text {
+                                text: root.inject_status_text;
+                                font-size: 12px;
+                                font-family: "Microsoft YaHei UI";
+                                color: #a1a1aa;
+                                vertical-alignment: center;
+                            }
+                            Rectangle { }
+                            Text {
+                                text: "\{root.inject_progress}%";
+                                font-size: 12px;
+                                font-weight: 600;
+                                font-family: "Segoe UI";
+                                color: #ff6b00;
+                                vertical-alignment: center;
+                            }
+                        }
+
+                        StarlineButton {
+                            text: root.is_injecting ? "正在注入..." : (root.game_detected ? "开始注入" : "等待游戏启动");
+                            primary: true;
+                            enabled: root.game_detected && !root.is_injecting;
+                            clicked => { root.inject_requested(); }
+                        }
+                    }
+                }
+
+                // 日志区
+                AcrylicCard {
+                    vertical-stretch: 1;
+                    VerticalLayout {
+                        padding: 16px;
+                        spacing: 8px;
+
+                        Text {
+                            text: "日志";
+                            font-size: 12px;
+                            font-weight: 600;
+                            font-family: "Microsoft YaHei UI";
+                            color: #8a8a93;
+                        }
+
+                        Rectangle {
+                            vertical-stretch: 1;
+                            min-height: 110px;
+                            border-radius: 6px;
+                            background: #0c0c0e;
+                            border-width: 1px;
+                            border-color: #ffffff10;
+
+                            ScrollView {
+                                VerticalLayout {
+                                    padding: 10px;
+                                    Text {
+                                        text: root.console_log;
+                                        font-size: 11px;
+                                        font-family: "Consolas";
+                                        color: #a1a1aa;
+                                        wrap: word-wrap;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+            }
+        }
+    }
+
+    // 八方向无边框缩放感应边缘 (最大化时隐藏)
+    if !root.is_maximized : ResizeHandle {
+        x: 0; y: 10px; width: 5px; height: parent.height - 20px;
+        mouse-cursor: ew-resize; edge-mask: 1;
+        begin-resize(m) => { root.window_resize_begin(m); }
+        update-resize => { root.window_resize_update(); }
+        end-resize => { root.window_resize_end(); }
+    }
+    if !root.is_maximized : ResizeHandle {
+        x: parent.width - 5px; y: 10px; width: 5px; height: parent.height - 20px;
+        mouse-cursor: ew-resize; edge-mask: 2;
+        begin-resize(m) => { root.window_resize_begin(m); }
+        update-resize => { root.window_resize_update(); }
+        end-resize => { root.window_resize_end(); }
+    }
+    if !root.is_maximized : ResizeHandle {
+        x: 10px; y: 0; width: parent.width - 20px; height: 5px;
+        mouse-cursor: ns-resize; edge-mask: 4;
+        begin-resize(m) => { root.window_resize_begin(m); }
+        update-resize => { root.window_resize_update(); }
+        end-resize => { root.window_resize_end(); }
+    }
+    if !root.is_maximized : ResizeHandle {
+        x: 10px; y: parent.height - 5px; width: parent.width - 20px; height: 5px;
+        mouse-cursor: ns-resize; edge-mask: 8;
+        begin-resize(m) => { root.window_resize_begin(m); }
+        update-resize => { root.window_resize_update(); }
+        end-resize => { root.window_resize_end(); }
+    }
+    if !root.is_maximized : ResizeHandle {
+        x: 0; y: 0; width: 10px; height: 10px;
+        mouse-cursor: nwse-resize; edge-mask: 5;
+        begin-resize(m) => { root.window_resize_begin(m); }
+        update-resize => { root.window_resize_update(); }
+        end-resize => { root.window_resize_end(); }
+    }
+    if !root.is_maximized : ResizeHandle {
+        x: parent.width - 10px; y: 0; width: 10px; height: 10px;
+        mouse-cursor: nesw-resize; edge-mask: 6;
+        begin-resize(m) => { root.window_resize_begin(m); }
+        update-resize => { root.window_resize_update(); }
+        end-resize => { root.window_resize_end(); }
+    }
+    if !root.is_maximized : ResizeHandle {
+        x: 0; y: parent.height - 10px; width: 10px; height: 10px;
+        mouse-cursor: nesw-resize; edge-mask: 9;
+        begin-resize(m) => { root.window_resize_begin(m); }
+        update-resize => { root.window_resize_update(); }
+        end-resize => { root.window_resize_end(); }
+    }
+    if !root.is_maximized : ResizeHandle {
+        x: parent.width - 10px; y: parent.height - 10px; width: 10px; height: 10px;
+        mouse-cursor: nwse-resize; edge-mask: 10;
+        begin-resize(m) => { root.window_resize_begin(m); }
+        update-resize => { root.window_resize_update(); }
+        end-resize => { root.window_resize_end(); }
+    }
+}

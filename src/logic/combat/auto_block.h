@@ -3,7 +3,7 @@
 // functions: gui auto_block_gui, register auto_block_register
 // implementation: src/logic/combat/auto_block.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 S(str_main_in_auto_block); // "Main"
 S(str_force_block_animation); // "Force block animation"
@@ -22,6 +22,10 @@ S(str_require_left_mouse_pressed); // "require_left_mouse_pressed"
 S(str_require_right_mouse_pressed); // "require_right_mouse_pressed"
 S(str_require_damage); // "require_damage"
 
+D(auto_block_mode_setting); // setting enum "mode" (defined in auto_block.cpp)
+D(auto_block_ground_hold_setting); // setting num "ground_hold" (defined in auto_block.cpp)
+D(auto_block_air_hold_setting); // setting num "air_hold" (defined in auto_block.cpp)
+D(auto_block_unblock_ticks_setting); // setting num "unblock_ticks" (defined in auto_block.cpp)
 D(auto_block_max_hold_time_setting); // setting num "max_hold_time"
 D(auto_block_lag_chance_setting); // setting num "lag_chance"
 D(auto_block_lag_duration_setting); // setting num "lag_duration"
@@ -37,10 +41,18 @@ D(auto_block_lag_flush_attack_setting); // setting bool "lag_flush_attack"
 D(auto_block_lag_reblock_setting); // setting bool "lag_reblock"
 
 extern "C" void auto_block_gui(void *gui, void *window) {
+    unsigned mode = *(const unsigned *)(auto_block_mode_setting + 0x30);
     W_label(gui, window, str_main_in_auto_block);
+    W_enumw(window, gui, auto_block_mode_setting);
     W_slider(window, gui, auto_block_range_setting);
     W_slider(window, gui, auto_block_max_hurt_time_setting);
-    W_slider(window, gui, auto_block_max_hold_time_setting);
+    if (mode == 2) {
+        W_slider(window, gui, auto_block_max_hold_time_setting);
+    } else {
+        W_slider(window, gui, auto_block_ground_hold_setting);
+        W_slider(window, gui, auto_block_air_hold_setting);
+        W_slider(window, gui, auto_block_unblock_ticks_setting);
+    }
     W_label(gui, window, str_force_block_animation);
     W_bool(window, gui, auto_block_fake_block_animation_setting);
     if (*(unsigned char *)auto_block_fake_block_animation == 1) {
@@ -58,6 +70,10 @@ extern "C" void auto_block_gui(void *gui, void *window) {
 }
 
 extern "C" void auto_block_register(void *module) {
+    R_enum(module, "mode", auto_block_mode_setting);
+    R_num(module, "ground_hold", auto_block_ground_hold_setting);
+    R_num(module, "air_hold", auto_block_air_hold_setting);
+    R_num(module, "unblock_ticks", auto_block_unblock_ticks_setting);
     R_num(module, str_range_in_auto_block, auto_block_range_setting);
     R_num(module, str_max_hurt_time, auto_block_max_hurt_time_setting);
     R_num(module, str_max_hold_time, auto_block_max_hold_time_setting);

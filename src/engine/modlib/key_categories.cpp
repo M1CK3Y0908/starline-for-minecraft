@@ -1,5 +1,5 @@
 // 0x4b000: key-code -> category
-#include "slinky/engine.h"
+#include "starline/engine.h"
 extern "C" int key_category(int k) {
     switch (k) {
     case 0x1: case 0x2: case 0x3: case 0x14: case 0x18: case 0x2d: case 0x57: case 0x9f: return 2;

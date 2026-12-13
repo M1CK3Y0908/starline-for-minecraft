@@ -10,7 +10,7 @@
 //   block_in_tick_while_placing             every tick: walk to the middle of the block / stand still
 //   block_in_enable_remember_facing         module switched on/off
 //   block_in_tick                           every tick: pick the next spot, aim, place
-#include "slinky/engine.h"
+#include "starline/engine.h"
 
 struct Vec3 { double x, y, z; };
 struct Box { Vec3 lo, hi; };

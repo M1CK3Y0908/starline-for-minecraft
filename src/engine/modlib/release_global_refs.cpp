@@ -1,6 +1,6 @@
 // 0x39000: release queued global refs (optionally handing them to the world first)
-#include "slinky/engine.h"
-#include "slinky/jids.h"
+#include "starline/engine.h"
+#include "starline/jids.h"
 extern "C" unsigned long long inv_walk_queued_count;
 extern "C" jobject inv_walk_queued_clicks[];
 FN(void *, java_call_minecraft_get_net_handler, (void *jvm));

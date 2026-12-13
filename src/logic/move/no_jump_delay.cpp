@@ -5,7 +5,7 @@
 //
 // Callback (descriptor slot +0x158):
 //   no_jump_delay_on_tick  every player tick
-#include "slinky/engine.h"
+#include "starline/engine.h"
 
 FN(void, java_set_entity_living_base_jump_ticks, (void *jvm, void *entity_living_base, int value));
 

@@ -1,12 +1,12 @@
 cmake_minimum_required(VERSION 3.20)
-project(slinky LANGUAGES C CXX)
+project(starline LANGUAGES C CXX)
 
 # clang-cl + lld-link without a Windows SDK: CMake still wants a manifest tool for the DLL link step. LLVM ships
 # llvm-mt, which takes the same arguments as mt.exe; without it the build fails after all objects are compiled.
 if(WIN32 AND NOT CMAKE_MT)
-    find_program(SLINKY_MT NAMES llvm-mt)
-    if(SLINKY_MT)
-        set(CMAKE_MT "${SLINKY_MT}")
+    find_program(STARLINE_MT NAMES llvm-mt)
+    if(STARLINE_MT)
+        set(CMAKE_MT "${STARLINE_MT}")
     endif()
 endif()
 
@@ -38,58 +38,58 @@ set(CHKSTK_OBJ ${CMAKE_BINARY_DIR}/chkstk.obj)
 set(NANOVG_SRC ${CMAKE_SOURCE_DIR}/third_party/nanovg/src/nanovg.c ${CMAKE_SOURCE_DIR}/src/platform/nanovg_impl.c)
 
 # ---- the original's data, assembled (GNU syntax) ----
-find_program(SLINKY_CLANG clang REQUIRED)
+find_program(STARLINE_CLANG clang REQUIRED)
 set(DATA_OBJ)
 foreach(part rdata data iat)
     set(obj ${CMAKE_BINARY_DIR}/data_${part}.obj)
     add_custom_command(OUTPUT ${obj}
-        COMMAND ${SLINKY_CLANG} --target=x86_64-pc-windows-msvc -c ${CMAKE_SOURCE_DIR}/src/data/${part}.s -o ${obj}
+        COMMAND ${STARLINE_CLANG} --target=x86_64-pc-windows-msvc -c ${CMAKE_SOURCE_DIR}/src/data/${part}.s -o ${obj}
         DEPENDS ${CMAKE_SOURCE_DIR}/src/data/${part}.s VERBATIM)
     list(APPEND DATA_OBJ ${obj})
 endforeach()
 
 add_custom_command(OUTPUT ${CHKSTK_OBJ}
-    COMMAND ${SLINKY_CLANG} --target=x86_64-pc-windows-msvc -c ${CMAKE_SOURCE_DIR}/src/platform/win/chkstk.s -o ${CHKSTK_OBJ}
+    COMMAND ${STARLINE_CLANG} --target=x86_64-pc-windows-msvc -c ${CMAKE_SOURCE_DIR}/src/platform/win/chkstk.s -o ${CHKSTK_OBJ}
     DEPENDS ${CMAKE_SOURCE_DIR}/src/platform/win/chkstk.s VERBATIM)
 list(APPEND DATA_OBJ ${CHKSTK_OBJ})
 
 # ---- import libraries from the .def files (no Windows SDK needed) ----
-find_program(SLINKY_DLLTOOL NAMES llvm-dlltool REQUIRED)
+find_program(STARLINE_DLLTOOL NAMES llvm-dlltool REQUIRED)
 set(IMPORT_LIBS)
 foreach(dll kernel32 user32 shell32 ucrtbase)
     set(lib ${CMAKE_BINARY_DIR}/imports/${dll}.lib)
     add_custom_command(OUTPUT ${lib}
         COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_BINARY_DIR}/imports
-        COMMAND ${SLINKY_DLLTOOL} -m i386:x86-64 -d ${CMAKE_SOURCE_DIR}/cmake/imports/${dll}.def -l ${lib}
+        COMMAND ${STARLINE_DLLTOOL} -m i386:x86-64 -d ${CMAKE_SOURCE_DIR}/cmake/imports/${dll}.def -l ${lib}
         DEPENDS ${CMAKE_SOURCE_DIR}/cmake/imports/${dll}.def VERBATIM)
     list(APPEND IMPORT_LIBS ${lib})
 endforeach()
 
-add_custom_target(slinky_imports DEPENDS ${IMPORT_LIBS})
-add_library(slinky SHARED ${ENGINE_SRC} ${LOGIC_SRC} ${MODULE_SRC} ${PLATFORM_SRC} ${NANOVG_SRC} ${DATA_OBJ})
-add_dependencies(slinky slinky_imports)
-target_link_libraries(slinky PRIVATE ${IMPORT_LIBS})
-set_target_properties(slinky PROPERTIES PREFIX "" LINKER_LANGUAGE CXX)
-# The client ships as SlinkyNative.dll, the name the Java launcher looks for and the
-# name the injector reports when it is already mapped. The CMake target stays `slinky`
+add_custom_target(starline_imports DEPENDS ${IMPORT_LIBS})
+add_library(starline SHARED ${ENGINE_SRC} ${LOGIC_SRC} ${MODULE_SRC} ${PLATFORM_SRC} ${NANOVG_SRC} ${DATA_OBJ})
+add_dependencies(starline starline_imports)
+target_link_libraries(starline PRIVATE ${IMPORT_LIBS})
+set_target_properties(starline PROPERTIES PREFIX "" LINKER_LANGUAGE CXX)
+# The client ships as StarlineNative.dll, the name the Java launcher looks for and the
+# name the injector reports when it is already mapped. The CMake target stays `starline`
 # so every reference to it elsewhere is unchanged.
-set_target_properties(slinky PROPERTIES OUTPUT_NAME "SlinkyNative")
+set_target_properties(starline PROPERTIES OUTPUT_NAME "StarlineNative")
 set_source_files_properties(${DATA_OBJ} PROPERTIES EXTERNAL_OBJECT TRUE GENERATED TRUE)
 
 # The code generation is the one the sources were verified against (tools/asmdiff.py CFLAGS): same optimiser
 # settings, frame pointers, no stack cookies, no COMDAT per function, the old compiler's inc/dec and nop choices.
-target_compile_options(slinky PRIVATE
+target_compile_options(starline PRIVATE
     -O2 -GS- /Gy-
     "SHELL:-Xclang -mframe-pointer=all"
     "SHELL:-Xclang -target-feature -Xclang +slow-incdec"
     "SHELL:-Xclang -target-feature -Xclang -fast-11bytenop"
     "SHELL:-Xclang -target-feature -Xclang -fast-15bytenop"
     -w)
-target_include_directories(slinky PRIVATE include third_party/nanovg/src third_party/gl)
+target_include_directories(starline PRIVATE include third_party/nanovg/src third_party/gl)
 # the bundled C libraries (NanoVG, stb) get a minimal libc declaration set instead of the Windows SDK's headers
 set_source_files_properties(${NANOVG_SRC} PROPERTIES COMPILE_OPTIONS "-I${CMAKE_SOURCE_DIR}/third_party/minicrt/include")
 # glcorearb.h would include <windows.h> (not available in the cross build) just to define APIENTRY
-target_compile_definitions(slinky PRIVATE APIENTRY=)
+target_compile_definitions(starline PRIVATE APIENTRY=)
 
 # some files need extra flags (`// cflags: ...` in their first lines): the compiler version that built the
 # original lowered a few constructs differently
@@ -103,4 +103,4 @@ foreach(f ${ENGINE_SRC} ${LOGIC_SRC} ${MODULE_SRC})
 endforeach()
 
 # Reached from the DLL's own entry point; no C runtime start-up code is linked (the UCRT in the process is used)
-target_link_options(slinky PRIVATE /NODEFAULTLIB /ENTRY:DllMain /SUBSYSTEM:WINDOWS /OPT:NOREF /OPT:NOICF /ERRORLIMIT:0 /MAP)
+target_link_options(starline PRIVATE /NODEFAULTLIB /ENTRY:DllMain /SUBSYSTEM:WINDOWS /OPT:NOREF /OPT:NOICF /ERRORLIMIT:0 /MAP)

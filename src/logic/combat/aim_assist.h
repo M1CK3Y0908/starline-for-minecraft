@@ -3,7 +3,7 @@
 // functions: gui aim_assist_gui, register aim_assist_register, status aim_assist_status
 // implementation: src/logic/combat/aim_assist.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 S(str_aim); // "Aim"
 S(str_multi_point); // "Multi-point"

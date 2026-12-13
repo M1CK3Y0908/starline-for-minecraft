@@ -3,7 +3,7 @@
 // functions: gui fast_place_gui, register fast_place_register, status fast_place_status
 // implementation: src/logic/block/fast_place.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 S(str_main_in_fast_place); // "Main"
 S(str_max_cps); // "max_cps"

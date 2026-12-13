@@ -3,7 +3,7 @@
 // The module has two callbacks (descriptor slots +0x158 and +0x198):
 //   sprint_on_player_update   every player tick: holds the sprint key down for you
 //   sprint_on_movement_input  every movement update: boosts speed when sprinting sideways/backwards/while eating
-#include "slinky/engine.h"
+#include "starline/engine.h"
 
 // ---- settings (defined in sprint.h, values live in the original data section) ----
 extern "C" unsigned char sprint_while_in_gui_value;      // "while_in_gui":     keep sprinting while a menu is open
@@ -37,13 +37,15 @@ FN(unsigned char, java_call_entity_is_sprinting, (void *jvm, void *entity));
 FN(void, java_call_entity_set_sprinting, (void *jvm, void *entity, bool on));
 FN(unsigned char, java_call_entity_player_is_using_item, (void *jvm, void *entity_player));
 
+extern "C" bool bridge_assist_suppresses_sprint(void);
+
 // Every player tick: hold the sprint key down whenever sprinting is allowed.
 extern "C" void sprint_on_player_update(SprintState *s) {
     Ctx *ctx = s->ctx;
 
-    // Sprinting is allowed when no menu is open, or when "while_in_gui" is on.
+    // Sprinting is allowed when no menu is open (or while_in_gui) and Bridge Assist isn't suppressing sprint.
     bool menu_open = get_current_screen(ctx->jvm, ctx->minecraft) != nullptr;
-    bool allowed = !menu_open || (sprint_while_in_gui_value & 1);
+    bool allowed = (!menu_open || (sprint_while_in_gui_value & 1)) && !bridge_assist_suppresses_sprint();
 
     // Press (or release) the sprint key to match.
     void *game_settings = get_game_settings(ctx->jvm, ctx->minecraft);
@@ -71,8 +73,8 @@ extern "C" void sprint_on_player_update(SprintState *s) {
 extern "C" void sprint_on_movement_input(MoveState *s) {
     Ctx *ctx = s->ctx;
 
-    // Standing still: nothing to do.
-    if (s->forward == 0.0f && s->strafe == 0.0f)
+    // Standing still or Bridge Assist suppressing sprint: nothing to do.
+    if ((s->forward == 0.0f && s->strafe == 0.0f) || bridge_assist_suppresses_sprint())
         return;
 
     bool using_item = java_call_entity_player_is_using_item(ctx->jvm, ctx->player);

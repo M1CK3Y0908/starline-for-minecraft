@@ -1,6 +1,6 @@
 // 0x4f000: cJSON (upstream source) - Add*ToObject, Create*
-#include "slinky/engine.h"
-#include "slinky/cjson.h"
+#include "starline/engine.h"
+#include "starline/cjson.h"
 
 extern "C" cJSON *cjson_add_string_to_object(cJSON *const object, const char *const name, const char *const string) {   // cJSON_AddStringToObject
     cJSON *string_item = cJSON_CreateString(string);

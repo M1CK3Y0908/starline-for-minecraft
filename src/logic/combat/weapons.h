@@ -3,7 +3,7 @@
 // functions: gui weapons_gui, register weapons_register
 // implementation: src/logic/combat/weapons.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 S(str_item_types); // "Item types"
 S(str_any_item_with); // "Any item with"

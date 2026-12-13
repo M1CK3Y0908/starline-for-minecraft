@@ -6,7 +6,7 @@
 // Callbacks (descriptor slots +0x68 / +0x78):
 //   ping_fix_drop_incoming_keepalive  every incoming packet
 //   ping_fix_drop_outgoing_keepalive  every outgoing packet
-#include "slinky/engine.h"
+#include "starline/engine.h"
 
 struct PingState {
     char padding_00[8];

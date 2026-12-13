@@ -1,6 +1,6 @@
 // 0x10000: GUI window helpers
-#include "slinky/engine.h"
-#include "slinky/gui_state.h"
+#include "starline/engine.h"
+#include "starline/gui_state.h"
 FN(void, nvg_FontFaceId, (void *imgui, unsigned col));
 struct GCol { void *imgui; char padding_08[0x38]; unsigned col[1]; };
 extern "C" void set_draw_color(GCol *g, unsigned i) {
@@ -284,6 +284,14 @@ extern "C" R16e add_cell(GuiState *gui, float h) {
 FN(bool, popup_is_open, (GuiState *gui));
 FN(unsigned long long, libc_strlen, (const char *str));
 FN(void, close_popup, (GuiState *gui));
+FN(void, ins_push_wheel, (float delta));
+FN(void, ins_set_rclick, (unsigned char down));
+FN(bool, ins_combo_is_open, ());
+FN(void, ins_combo_close, ());
+FN(bool, ins_irc_handle_input, (GuiState *gui, void *in_ev));
+FN(bool, ins_list_handle_input, (GuiState *gui, void *in_ev));
+FN(bool, ins_irc_any_popup_open, ());
+FN(void, ins_irc_close_popups, ());
 extern "C" const float factor_neg_30;
 struct InEv { int type; union { int key; float wheel; }; union { int y; unsigned char ch[4]; }; unsigned char down; };
 typedef void (*CharFilter)(char *buf, char c, void *arg);
@@ -295,11 +303,22 @@ extern "C" bool handle_gui_input(GuiState *gui, InEv *in) {
         gui->mouse_raw.y = (float)in->y;
         return false;
     case 3:
-        if (!popup_is_open(gui)) gui->scroll += in->wheel * factor_neg_30;
+        if (!popup_is_open(gui) && !ins_combo_is_open() && !ins_irc_any_popup_open()) {
+            ins_push_wheel(in->wheel * factor_neg_30);
+        }
         return false;
     case 2:
+        // Keep modifier / mouse state synced even when IRC input handles keyboard
+        if ((unsigned)(in->key - 100) < 2) {
+            gui->numeric_drag_enabled = in->down;
+            return false;
+        }
         if (in->down != 1) break;
         st = gui->input_mode;
+        if (st == 0 && !popup_is_open(gui) && in->key != 1 && in->key != 2) {
+            if (ins_irc_handle_input(gui, in)) return true;
+            if (ins_list_handle_input(gui, in)) return true;
+        }
         if ((unsigned)(st - 2) < 2) {           // text field active
             int k = in->key;
             if (k > 0x54) {
@@ -338,9 +357,19 @@ extern "C" bool handle_gui_input(GuiState *gui, InEv *in) {
             gui->input_mode = 0;
             return true;
         }
-        if (st == 0 && popup_is_open(gui) && in->key == 0x57) {
-            close_popup(gui);
-            return true;
+        if (st == 0 && in->key == 0x57) {
+            if (popup_is_open(gui)) {
+                close_popup(gui);
+                return true;
+            }
+            if (ins_irc_any_popup_open()) {
+                ins_irc_close_popups();
+                return true;
+            }
+            if (ins_combo_is_open()) {
+                ins_combo_close();
+                return true;
+            }
         }
         break;
     default:
@@ -350,6 +379,7 @@ extern "C" bool handle_gui_input(GuiState *gui, InEv *in) {
         int k = in->key;
         if ((unsigned)(k - 100) < 2) gui->numeric_drag_enabled = in->down;
         else if (k == 1) gui->click_capture = in->down;
+        else if (k == 2) ins_set_rclick(in->down);
     }
     return false;
 }
@@ -423,6 +453,10 @@ extern "C" void draw_framebuffer_texture_over_screen(Rend *renderer) {
     nvg_Fill(nvg);
 }
 extern "C" void end_frame(Rend *renderer) { nvg_EndFrame(renderer->ig); }
+extern "C" unsigned int render_target_get_gl_texture(Rend *renderer) {
+    if (!renderer || !renderer->fb) return 0;
+    return *(const unsigned int *)((const char *)renderer->fb + 0x10);
+}
 extern "C" void clear_frame(Rend *renderer) {
     nvg_EndFrame(renderer->ig);
     nvg_wrap_bind_framebuffer(0);

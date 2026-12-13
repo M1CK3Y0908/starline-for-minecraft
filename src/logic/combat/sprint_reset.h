@@ -3,7 +3,7 @@
 // functions: gui sprint_reset_gui, register sprint_reset_register, status sprint_reset_status
 // implementation: src/logic/combat/sprint_reset.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 S(str_main_in_sprint_reset); // "Main"
 S(str_conditions_in_sprint_reset); // "Conditions"

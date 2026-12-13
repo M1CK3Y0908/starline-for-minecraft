@@ -1,7 +1,7 @@
 // 0x29000: silent rotation state, mouse step, Minecraft colour codes and GL vertex-array helpers.
 // cflags: /Ob1 /clang:-fno-slp-vectorize
-#include "slinky/engine.h"
-#include "slinky/jcall.h"
+#include "starline/engine.h"
+#include "starline/jcall.h"
 
 typedef void (*GlPtrFn)(int size, int type, int stride, const void *p);   // glVertexPointer-style
 typedef void (*GlEnableFn)(int cap);
@@ -258,9 +258,12 @@ FN(void *, java_get_game_settings_back_key, (void *jvm, void *game_settings));  
 FN(void *, java_get_game_settings_left_key, (void *jvm, void *game_settings));      // keyBindLeft
 FN(void *, java_get_game_settings_right_key, (void *jvm, void *game_settings));      // keyBindRight
 FN(bool, is_key_down, (void *jvm, void *kb));        // pressed
+FN(bool, java_get_key_binding_key_code, (void *jvm, void *kb)); // physical key held down
 FN(void, java_set_key_binding_pressed, (void *jvm, void *kb, bool pressed));
 FN(float, libc_roundf, (float v));                 // roundf
 extern "C" unsigned char gl_vertex_state_captured_key_bits_fwd_back;        // captured key bits: fwd, back, left, right
+extern "C" unsigned char free_look_active;
+extern "C" Rot free_look_saved_camera;
 extern "C" const float divisor_45;         // 45
 extern "C" const unsigned short gl_vertex_state_octant_bytes[8];   // octant -> (fwd, strafe) bytes
 extern "C" void pack_flags(void *j, bool apply) {
@@ -269,21 +272,27 @@ extern "C" void pack_flags(void *j, bool apply) {
     void *game_settings = get_game_settings(j, minecraft);
     void *game_settings_key_bindings = java_get_game_settings_forward_key(j, game_settings), *key_binding = java_get_game_settings_back_key(j, game_settings), *kl = java_get_game_settings_left_key(j, game_settings), *kr = java_get_game_settings_right_key(j, game_settings);
     if (!apply) {
-        java_set_key_binding_pressed(j, game_settings_key_bindings, gl_vertex_state_captured_key_bits_fwd_back & 1);
-        java_set_key_binding_pressed(j, key_binding, (gl_vertex_state_captured_key_bits_fwd_back >> 1) & 1);
-        java_set_key_binding_pressed(j, kl, (gl_vertex_state_captured_key_bits_fwd_back >> 2) & 1);
-        java_set_key_binding_pressed(j, kr, (gl_vertex_state_captured_key_bits_fwd_back >> 3) & 1);
+        // Restore true physical keyboard state so releasing a key mid-tick NEVER leaves it stuck!
+        java_set_key_binding_pressed(j, game_settings_key_bindings, java_get_key_binding_key_code(j, game_settings_key_bindings));
+        java_set_key_binding_pressed(j, key_binding, java_get_key_binding_key_code(j, key_binding));
+        java_set_key_binding_pressed(j, kl, java_get_key_binding_key_code(j, kl));
+        java_set_key_binding_pressed(j, kr, java_get_key_binding_key_code(j, kr));
         return;
     }
-    unsigned char a = is_key_down(j, game_settings_key_bindings);
-    unsigned char b = is_key_down(j, key_binding);
+    // Sample live physical keyboard state (not previously remapped virtual pressed bits)
+    unsigned char a = java_get_key_binding_key_code(j, game_settings_key_bindings);
+    unsigned char b = java_get_key_binding_key_code(j, key_binding);
     unsigned char bits = (unsigned char)(b + b) | a;
-    unsigned char c = is_key_down(j, kl);
+    unsigned char c = java_get_key_binding_key_code(j, kl);
     bits = (unsigned char)(c << 2) | bits;
-    unsigned char d = is_key_down(j, kr);
+    unsigned char d = java_get_key_binding_key_code(j, kr);
     gl_vertex_state_captured_key_bits_fwd_back = (unsigned char)(d << 3) | bits;
     void *player = get_local_player(j, minecraft);
-    float delta = wrap_angle(get_entity_rotation(j, player).yaw - render_rotation.yaw);
+    // Use locked FreeLook walking yaw while FreeLook is held; otherwise live local camera yaw (avoids 1-tick lag!)
+    float cam_yaw = (free_look_active == 1)
+                  ? free_look_saved_camera.yaw
+                  : ((silent_rotation_active_flag & 1) ? silent_rotation_current.yaw : render_rotation.yaw);
+    float delta = wrap_angle(get_entity_rotation(j, player).yaw - cam_yaw);
     unsigned f = gl_vertex_state_captured_key_bits_fwd_back;
     signed char fwd = (signed char)((f & 1) + ((signed char)(f << 6) >> 7));
     signed char str = (signed char)(((signed char)(f << 4) >> 7) + ((f >> 2) & 1));

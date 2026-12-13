@@ -1,6 +1,6 @@
 // 0x1e000: JNI ID table teardown
-#include "slinky/engine.h"
-#include "slinky/jids.h"
+#include "starline/engine.h"
+#include "starline/jids.h"
 
 // Release the global ref of every class cached by load_all_jni_ids. (The original skips S27PacketExplosion and EntityArrow.)
 #define RELEASE(f)                                  \
@@ -10,7 +10,12 @@
             ids->f = 0;                             \
         }                                           \
     } while (0)
+extern "C" void chams_release_jni_refs(JNIEnv *env);
+extern "C" void world_env_hooks_shutdown(JNIEnv *env);
+
 extern "C" void release_jni_ids(JIds *ids, JNIEnv *env) {
+    chams_release_jni_refs(env);
+    world_env_hooks_shutdown(env);
     if (ids->gameClassLoader) {
         (*env)->DeleteGlobalRef(env, (jobject)ids->gameClassLoader);
         ids->gameClassLoader = 0;
@@ -107,6 +112,8 @@ extern "C" void release_jni_ids(JIds *ids, JNIEnv *env) {
     RELEASE(StatCollector);
     RELEASE(C01PacketChatMessage);
     RELEASE(C14PacketTabComplete);
+    RELEASE(S27PacketExplosion);
+    RELEASE(EntityArrow);
     if (ids->S2APacketParticles) {   // last one is a tail call, function pointer loaded first
         auto f = (*env)->DeleteGlobalRef;
 

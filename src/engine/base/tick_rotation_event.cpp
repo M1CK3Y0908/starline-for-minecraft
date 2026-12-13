@@ -1,5 +1,5 @@
 // 0x6000: per-frame tick: rotation-delta tracking and the timed "tick" event (type 1)
-#include "slinky/engine.h"
+#include "starline/engine.h"
 struct Rot { float yaw, pitch; };
 extern "C" double tick_rotation_last_time;
 extern "C" Rot tick_rotation_previous;

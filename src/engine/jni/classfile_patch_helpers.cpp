@@ -1,7 +1,7 @@
 // 0x20000: class-file patching helpers (member refs, name compares)
 // cflags: /Ob1 /clang:-fno-slp-vectorize -mllvm -switch-to-lookup=false
-#include "slinky/engine.h"
-#include "slinky/classfile.h"
+#include "starline/engine.h"
+#include "starline/classfile.h"
 FN(int, constant_class_name, (CP *constant_pool, unsigned short idx, Utf8 *out));
 FN(int, constant_name_and_type, (CP *constant_pool, unsigned short idx, NameType *out));
 FN(int, libc_strncmp_alt, (const void *left, const void *right, unsigned long long n));

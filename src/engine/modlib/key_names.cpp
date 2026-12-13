@@ -1,5 +1,5 @@
 // 0x32000: key-name table helpers and a "speed" module's callbacks
-#include "slinky/engine.h"
+#include "starline/engine.h"
 struct Vec3 { double x, y, z; };
 
 extern "C" int key_colour_count;
@@ -65,35 +65,12 @@ extern "C" bool key_name_matches(void *, const char *name) {
     vector_find_insert(&teams_colour_table, 1, key_colour_vector_header, &idx, (void *)compare_signed_chars);
     return true;
 }
-extern "C" void speed_hook_tick(Hk *h) {
-    Ctx *ctx = h->ctx;
-    void *timer = get_timer(ctx->jvm, ctx->minecraft);
-    float speed;
-    if (timer_require_mouse_value == 1 && !vertex_pointer_current(ctx)) goto slow;
-    if (timer_require_falling_value == 1) {
-        if (java_get_entity_on_ground(ctx->jvm, ctx->player)) goto slow;
-        Vec3 motion = java_get_entity_motion_x(ctx->jvm, ctx->player);
-        if (motion.y >= 0.0) goto slow;
-    }
-    if (timer_require_damage_value == 1) {
-        if (ctx->in_game != 1) goto slow;
-        if (!java_get_entity_living_base_hurt_time(ctx->jvm, ctx->player)) goto slow;
-    }
-    speed = timer_speed_value;
-    goto go;
-slow:
-    speed = one_in_key_names;
-go:
-    java_set_timer_timer_speed(ctx->jvm, timer, speed);
-}
+// Kept as an ABI-compatible callback for older hook tables. Timer used to
+// change Minecraft's global timer speed here. The Utility module is now
+// Stasis, so it must only control player motion and never alter game speed.
+extern "C" void speed_hook_tick(Hk *) {}
 extern "C" void speed_hook_enable(Hk *h) {
-    if (*(void **)((char *)h + 0x10) == timer_module_descriptor && *((char *)h + 0x18) == 0) {
-        Ctx *ctx = h->ctx;
-        void *timer = get_timer(ctx->jvm, ctx->minecraft);
-        void *jvm = ctx->jvm;
-
-        java_set_timer_timer_speed(jvm, timer, timer_speed_1_in_key_names_a);
-    }
+    (void)h;
 }
 
 FN(void, empty_placeholder, (void *x));

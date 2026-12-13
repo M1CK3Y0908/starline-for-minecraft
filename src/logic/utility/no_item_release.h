@@ -3,7 +3,7 @@
 // functions: gui no_item_release_gui, register no_item_release_register, status no_item_release_status
 // implementation: src/logic/utility/no_item_release.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 S(str_main_in_no_item_release); // "Main"
 S(str_mode_in_no_item_release); // "mode"

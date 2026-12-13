@@ -3,7 +3,7 @@
 // functions: gui hit_select_gui, register hit_select_register, status hit_select_status
 // implementation: src/logic/combat/hit_select.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 S(str_main_in_hit_select); // "Main"
 S(str_cancel_rate); // "Cancel rate"

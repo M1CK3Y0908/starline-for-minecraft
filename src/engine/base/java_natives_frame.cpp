@@ -1,16 +1,21 @@
-// 0x7000: Java native entry points (SlinkyHooks13): wrap the JNIEnv in a Jvm handle and forward
-#include "slinky/engine.h"
-#include "slinky/jids.h"
+// 0x7000: Java native entry points (StarlineHooks13): wrap the JNIEnv in a Jvm handle and forward
+#include "starline/engine.h"
+#include "starline/jids.h"
+#include "starline/stream_proof.h"
+#include "starline/player_list.h"
+#include "starline/gui_preview.h"
 extern "C" JIds *java_natives_world_cached_jni_ids;
-extern "C" void slinky_logf(const char *fmt, ...);
+extern "C" void starline_logf(const char *fmt, ...);
+extern "C" void StarlineIrc_Tick(void *jvm, void *player);
+extern "C" void world_render_reset_frame_gate(void);
 extern "C" char *ptr_to_frame_module_settings;   // -> module settings block
 FN(void, render_world_events, (JNIEnv *env, int key, bool down));
 FN(void, tick_rotation, (Jvm *jvm));
 FN(void, set_local_player_max_hurt_time, (Jvm *jvm));
 FN(unsigned char, world_is_loaded, (Jvm *jvm));
-FN(void, slinky_gui_init_once, ());               // one-time NanoVG/GUI setup (protected/hooks.cpp)
-FN(void, slinky_try_pending_class_hooks, ());     // Java 9+: deferred WorldClient retransform (protected/init.cpp)
-// The unload sequence sets java_natives_frame_client_shutting_down_natives_check ("client is shutting down") before slinky_teardown frees every
+FN(void, starline_gui_init_once, ());               // one-time NanoVG/GUI setup (protected/hooks.cpp)
+FN(void, starline_try_pending_class_hooks, ());     // Java 9+: deferred WorldClient retransform (protected/init.cpp)
+// The unload sequence sets java_natives_frame_client_shutting_down_natives_check ("client is shutting down") before starline_teardown frees every
 // global about a second later. The JVM can still dispatch any of these natives in that window (the
 // retransform is not guaranteed to have unwired every patched call site: see the java_set_render_manager_player_view_y/serialize_settings
 // unload crashes in hs_err pid6708/pid2260), so every entry reachable through the hooks checks the flag
@@ -160,6 +165,15 @@ FN(void, clear_frame, (void *gui));
 FN(void, begin_frame, (void *gui, double t));
 FN(void, draw_framebuffer_texture_over_screen, (void *gui));
 FN(void, end_frame, (void *gui));
+FN(unsigned int, render_target_get_gl_texture, (void *gui));
+extern "C" void mod_overlay_prepare_blur(void *ui_ptr, int full_w, int full_h);
+extern "C" void mod_overlay_draw_blur_pass(void *ui_ptr);
+extern "C" void mod_overlay_blur_shutdown(void);
+extern "C" void chams_gl_shutdown(void);
+extern "C" void player_esp_cleanup_refs(JNIEnv *env);
+extern "C" void starline_gui_shutdown(void);
+extern "C" void world_env_reset_overrides(Jvm *jvm, void *minecraft, void *world);
+extern "C" void world_env_hooks_shutdown(JNIEnv *env);
 FN(unsigned char, has_queued_modules, (void *mgr));
 FN(void, apply_module_toggles, (HCtx *ctx));
 FN(void, tick_modules, (HCtx *ctx, void *timer, double now));
@@ -183,7 +197,7 @@ extern "C" double frame_start_time;
 extern "C" unsigned char frame_prev_module_state, frame_input_flag, frame_repass_needed, frame_spinlock, java_natives_frame_client_shutting_down_natives_check;
 extern "C" int frame_resize_cooldown, render_target_width, render_target_height;
 extern "C" void *java_natives_frame_module_key_binds_key_module, *frame_render_target, *init_our_module_handle;
-extern "C" Pair16 init_slinkychannelhandler_class_constructor;
+extern "C" Pair16 init_starlinechannelhandler_class_constructor;
 struct ModEnt { char padding_00[0x1e8]; void (*on_shutdown)(HEvent *); };
 struct Mgr { ModEnt **data; unsigned long long count; };
 struct GuiEvent { int type; int padding_04; HCtx *ctx; int flags; float dt; char rest[0x30]; };
@@ -195,8 +209,8 @@ extern "C" void hook_update_display(JNIEnv *env) {
     if (java_natives_frame_client_shutting_down_natives_check) return;   // the client is shutting down; this frame must not touch anything the
                                // unload thread is about to free (save_settings of a second pass crashed here)
     hook_game_window();
-    slinky_gui_init_once();           // updateDisplay runs on the client thread with the GL context current, also in the menu
-    slinky_try_pending_class_hooks();
+    starline_gui_init_once();           // updateDisplay runs on the client thread with the GL context current, also in the menu
+    starline_try_pending_class_hooks();
     Jvm jvm = {java_natives_world_cached_jni_ids, env};
     void *minecraft = get_minecraft(&jvm);
     void *player = get_local_player(&jvm, minecraft);
@@ -256,15 +270,30 @@ extern "C" void hook_update_display(JNIEnv *env) {
             }
             frame_start_time = now;
         }
+        // Ensure Stream Proof overlay is ready BEFORE deciding whether to draw HUD onto MC's backbuffer
+        // (eliminates any 1-frame leak on the exact frame the user toggles Stream Proof ON).
+        StreamProof_SyncAndEnsureReady(W, H);
         if (frame_input_flag) {
-            (*ptr_to_pGlPushAttrib)(0xffffffff);
-            begin_frame(frame_render_target, now);
-            draw_framebuffer_texture_over_screen(frame_render_target);
-            end_frame(frame_render_target);
-            (*ptr_to_pGlPopAttrib)();
+            if (!StreamProof_IsActive()) {
+                (*ptr_to_pGlPushAttrib)(0xffffffff);
+                mod_overlay_prepare_blur(frame_render_target, W, H);
+                begin_frame(frame_render_target, now);
+                mod_overlay_draw_blur_pass(frame_render_target);
+                draw_framebuffer_texture_over_screen(frame_render_target);
+                end_frame(frame_render_target);
+                (*ptr_to_pGlPopAttrib)();
+            }
         } else {
             frame_repass_needed = 1;
         }
+    } else {
+        StreamProof_SyncAndEnsureReady(W, H);
+    }
+    if (StreamProof_IsActive()) {
+        unsigned int hud_tex = (frame_render_target && frame_input_flag)
+            ? render_target_get_gl_texture(frame_render_target)
+            : 0u;
+        StreamProof_Present(hud_tex, W, H);
     }
     // Called every frame, not only when something is queued: a batch that was applied on the
     // main menu still owes its toggle notifications, and those are announced by this call
@@ -274,6 +303,10 @@ extern "C" void hook_update_display(JNIEnv *env) {
     frame_spinlock = 0;
     tick_modules(&ctx, timer, now);
     tick_netty(&jvm);
+    StarlineIrc_Tick(&jvm, player);
+    PlayerList_Tick(&jvm, minecraft, world, player);
+    gui_preview_tick_ign(&jvm, minecraft, player);
+    world_render_reset_frame_gate();
     if (!is_unload_requested_flag()) return;
     gui_state_block[0x4cb] = 0;   // consume the click immediately: one sequence per click, no repass if
                               // the user clicks again while this one is still running
@@ -283,17 +316,17 @@ extern "C" void hook_update_display(JNIEnv *env) {
     // resident (everything stays allocated) and cancel the unload request instead. The native entries
     // check java_natives_frame_client_shutting_down_natives_check, so a partial removal followed by the real teardown can no longer fault
     // either: everything the game still reaches goes inert the moment this branch commits.
-    Pair16 p = init_slinkychannelhandler_class_constructor;
+    Pair16 p = init_starlinechannelhandler_class_constructor;
     int channel_off = p.a ? unregister_channel_class(&jvm, &p) : 0;
-    slinky_logf("unload: channel-off=%d", channel_off);
+    starline_logf("unload: channel-off=%d", channel_off);
     // 0x3fd means there is no live network pipeline; there is nothing to remove in that case.
     if (channel_off && channel_off != 0x3fd) return;
     int hoff = set_java_hooks(env, 0);
-    slinky_logf("unload: hooks-off=%d", hoff);
+    starline_logf("unload: hooks-off=%d", hoff);
     if (hoff) return;
-    // unload: save settings, notify and disable every module, tear down
+    // unload: save settings first, notify and disable every module, restore world overrides & GL/NVG state
     int saved = save_settings(java_natives_world_module_manager, init_profile_list);
-    slinky_logf("unload: settings saved=%d", saved);
+    starline_logf("unload: settings saved=%d", saved);
     HEvent e3 = {};
     e3.type = 0x1a;
     e3.ctx = &ctx;
@@ -306,8 +339,15 @@ extern "C" void hook_update_display(JNIEnv *env) {
     frame_spinlock = 0;
     apply_module_toggles(&ctx);
     tick_post_frame(&ctx, java_natives_frame_module_manager_target_state);
+    world_env_reset_overrides(&jvm, minecraft, world);
+    world_env_hooks_shutdown(env);
+    player_esp_cleanup_refs(env);
+    chams_gl_shutdown();
+    mod_overlay_blur_shutdown();
+    starline_gui_shutdown();
+    StreamProof_Shutdown();
     restore_game_window();
-    slinky_logf("unload: starting unload thread");
+    starline_logf("unload: render-thread teardown done, starting unload thread");
     start_unload_thread(init_our_module_handle);
 }
 
@@ -402,11 +442,12 @@ extern "C" void bind_profile_to_key(char *p, int key) {
     *(int *)(p + 0x38) = key;
 }
 
-// ---- SlinkyChannelHandler.onPacket(Object packet, boolean outbound, long time, int id): int ----
+// ---- StarlineChannelHandler.onPacket(Object packet, boolean outbound, long time, int id): int ----
 // Netty thread -> client: serialised with the frame code through the lock at frame_spinlock, ignored once the
 // client is shutting down (java_natives_frame_client_shutting_down_natives_check). The modules see it as event 2 (inbound) / 3 (outbound) and may change
 // `result` (checked at +0x24 by the handler).
 struct PktEv { int type; int padding_04; Jvm *jvm; void *pkt; long long time; int id; int result; char rest[0x20]; int tail; };
+FN(void, world_hooks_dispatch_packet, (Jvm *jvm, jobject pkt, unsigned char outbound, int *verdict));
 extern "C" int on_packet(JNIEnv *env, jobject, void *pkt, unsigned char outbound, long long time, int id) {
     bool busy;
     for (;;) {
@@ -425,6 +466,7 @@ extern "C" int on_packet(JNIEnv *env, jobject, void *pkt, unsigned char outbound
         e.time = time;
         e.id = id;
         dispatch_event(java_natives_world_module_manager, (HEvent *)&e);
+        world_hooks_dispatch_packet(&jvm, (jobject)pkt, outbound, &e.result);
         result = e.result;
     }
     frame_spinlock = 0;

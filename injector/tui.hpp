@@ -1,5 +1,5 @@
 // The loader's terminal UI, reproduced from the reference Java launcher
-// (Slinky-source/native/launcher.cpp).
+// (Starline-source/native/launcher.cpp).
 //
 // Structure taken from the reference:
 //   - an ASCII dachshund mascot in five poses (four walking, one dead-eye failure)

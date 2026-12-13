@@ -1,5 +1,5 @@
 // 0xa000: Rot / Rect / float helpers, random numbers
-#include "slinky/engine.h"
+#include "starline/engine.h"
 struct Rot { float yaw, pitch; };
 struct Rect { float x, y, w, h; };
 FN(float, libc_roundf, (float x));
@@ -159,7 +159,7 @@ extern "C" float gauss_random(Gauss *g) {
 }
 
 // define (or find) a class in `loader` and register its native methods
-#include "slinky/jnienv.h"
+#include "starline/jnienv.h"
 FN(jclass, find_class, (jobject loader, JNIEnv *env, const char *name));
 FN(jobject, class_loader_ref, (jobject loader));
 extern "C" int define_class(JNIEnv *env, const char *name, jobject loader, const jbyte *buf, jsize len,

@@ -3,7 +3,7 @@
 // functions: gui block_esp_gui, register block_esp_register
 // implementation: src/logic/visual/block_esp.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 S(str_main_in_block_esp); // "Main"
 S(str_block_render_limit); // "Block render limit"

@@ -1,5 +1,10 @@
 build/
+dist/
 injector/build-*/
+injector_imgui/obj/
+injector_slint/target/
 __pycache__/
 *.pyc
+*.obj
+*.log
 decrypted files/

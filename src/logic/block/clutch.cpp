@@ -10,7 +10,7 @@
 //   clutch_rotation_override_flag  tells the engine we control the rotation this tick
 //   clutch_on_late_tick            every tick: pick a block, aim at it, snap back afterwards
 //   clutch_pick_aim_target         helper: aim point on one candidate block and how far we must turn
-#include "slinky/engine.h"
+#include "starline/engine.h"
 
 struct Vec3 { double x, y, z; };
 struct BlockPos { int x, y, z; };

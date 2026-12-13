@@ -7,7 +7,7 @@
 //
 // Callback (descriptor slot +0x168):
 //   no_use_delay_on_late_tick  every tick
-#include "slinky/engine.h"
+#include "starline/engine.h"
 
 // ---- settings ----
 extern "C" unsigned char no_use_delay_allow_desync_value;   // "allow_desync"

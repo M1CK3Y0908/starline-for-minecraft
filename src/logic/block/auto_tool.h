@@ -3,7 +3,7 @@
 // functions: gui auto_tool_gui, register auto_tool_register
 // implementation: src/logic/block/auto_tool.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 S(str_main_in_auto_tool); // "Main"
 S(str_allow_while_using); // "Allow while using"

@@ -12,7 +12,8 @@
 //   gui_on_hud_tick          HUD hook: ask for redraws
 //   gui_on_hud_render        every frame: draw the window
 //   gui_on_shutdown          the client is unloading
-#include "slinky/engine.h"
+#include "starline/engine.h"
+extern "C" void starline_logf(const char *, ...);
 
 struct V4 { float x, y, z, w; };   // a colour (r, g, b, a)
 
@@ -41,6 +42,66 @@ extern "C" unsigned char gui_allow_input_value;    // "allow_input": let typing 
 extern "C" unsigned char gui_compact_value;        // "compact"
 extern "C" unsigned char gui_wide_value;           // "wide"
 extern "C" float gui_accent_color_setting_field_0x8, gui_accent_color_setting_field_0xc, gui_accent_color_setting_field_0x10;   // "accent_color" (r, g, b)
+extern "C" float mod_overlay_name_colour, mod_overlay_name_colour_second, mod_overlay_name_colour_third;
+extern "C" float backtrack_color_setting[3];
+
+struct GuiToggleSettingDef {
+    char padding_00[0x10];
+    const char *label;
+    unsigned char value;
+    unsigned char saved;
+    char padding_1a[6];
+};
+struct GuiSliderSettingDef {
+    char padding_00[0x10];
+    const char *label;
+    const char *format;
+    float step;
+    float scale;
+    float min;
+    float max;
+    float value;
+    float saved;
+    char padding_38[8];
+};
+struct GuiEnumSettingDef {
+    char padding_00[0x18];
+    const char *label;
+    unsigned count;
+    int padding_24;
+    const char *const *items;
+    unsigned value;
+    unsigned saved;
+    unsigned char opt;
+    char padding_39[7];
+};
+struct GuiColorSettingDef {
+    const char *label;
+    float r, g, b;
+    float sr, sg, sb;
+};
+
+static const char *const kGuiAccentModes[6] = {
+    "Static", "Top to Bottom", "Bottom to Top", "Left to Right", "Right to Left", "Diagonal"
+};
+
+extern "C" GuiEnumSettingDef gui_accent_mode_setting = {
+    {}, "Accent mode", 6, 0, kGuiAccentModes, 0, 0, 0, {}
+};
+extern "C" GuiColorSettingDef gui_accent_color2_setting = {
+    "Accent color 2", 110.0f / 255.0f, 158.0f / 255.0f, 242.0f / 255.0f,
+    110.0f / 255.0f, 158.0f / 255.0f, 242.0f / 255.0f
+};
+extern "C" GuiToggleSettingDef gui_accent_color3_enable_setting = {
+    {}, "Use 3rd color", 0, 0, {}
+};
+extern "C" GuiColorSettingDef gui_accent_color3_setting = {
+    "Accent color 3", 224.0f / 255.0f, 148.0f / 255.0f, 204.0f / 255.0f,
+    224.0f / 255.0f, 148.0f / 255.0f, 204.0f / 255.0f
+};
+extern "C" GuiSliderSettingDef gui_accent_speed_setting = {
+    {}, "Gradient speed", "%.1fx", 0.1f, 1.0f, 0.0f, 3.0f, 0.0f, 0.0f, {}
+};
 
 // ---- module state ----
 extern "C" char gui_module_descriptor[];
@@ -67,6 +128,10 @@ FN(unsigned char, is_in_game, (void *jvm, void *object));
 FN(void, set_in_game, (void *jvm, void *object, unsigned char value));
 FN(void, close_popup_now, (void *state));
 FN(void, reset_drag_state, (void *state));
+FN(void, StarlineIrc_SetUiOpenState, (int gui_open, int on_irc_tab));
+FN(void, ins_irc_on_gui_close, ());
+FN(void, ins_list_on_gui_close, ());
+FN(void, gui_preview_close_popover, ());
 FN(int, save_settings, (void *module_manager, void *profile_list));   // 0 = ok, else an error code
 FN(unsigned char, get_profile_dirty, ());                             // 1 = unsaved changes
 FN(void, set_profile_dirty, (unsigned char v));
@@ -75,6 +140,7 @@ FN(V4, nvg_rgb_f, (float a, float b, float c));
 FN(void, draw_gui_frame, (void *state, void *event, void *other_object, void *y));
 
 enum { KEY_EVENT = 2, KEY_F11 = 0x57 };
+static unsigned char gui_toggle_key_down;
 
 extern "C" float gui_get_scale() {
     return gui_scale_table[gui_scale_value];
@@ -82,26 +148,41 @@ extern "C" float gui_get_scale() {
 
 // Returns 1 when the GUI took the event (the game does not see it).
 extern "C" unsigned char gui_handle_input_event(InputEvt *evt, unsigned char shift, void *module_manager) {
-    if (gui_gui_open == 1 && handle_gui_input(gui_state_block, evt))
-        return 1;
-
     int type = evt->type;
-    if (type == KEY_EVENT && evt->down == 1 && evt->code != 0) {
-        unsigned char open = gui_gui_open;
-        int code = evt->code;
-        // The keybind opens / closes it; F11 closes it.
-        if (!shift && code == gui_toggle_key) {
+    if (type == KEY_EVENT && evt->code == gui_toggle_key) {
+        // RSHIFT can arrive as repeated WM_KEYDOWN messages while it is held. The
+        // key-state table is also updated by the game, so use a local edge latch
+        // for the GUI bind and never submit more than one toggle per press.
+        if (!evt->down) {
+            gui_toggle_key_down = 0;
+            return gui_gui_open == 1 ? 1 : 0;
+        }
+        if (gui_toggle_key_down)
+            return 1;
+        gui_toggle_key_down = 1;
+        starline_logf("gui: toggle key received code=%d edge=%d open=%d", evt->code, (int)!shift, (int)gui_gui_open);
+        if (!shift) {
+            unsigned char open = gui_gui_open;
             // Restart the open animation here, not only in gui_on_toggle: that handler runs from the
             // toggle event, and apply_module_toggles defers those until a world and a player exist
             // (module_manager.cpp, game_ready). On the main menu the window still opens, its handlers
             // are wired and the frame loop runs, but the event never arrives, so card_open_progress
             // kept the 1.0 it ended at last time and the window appeared without animating.
-            if (open != 1) {
+            if (open != 1)
                 set_tab_animation(gui_state_block, time_now());
-            }
             queue_module_toggle(module_manager, gui_module_descriptor, open ^ 1);
-            return 1;
         }
+        return 1;
+    }
+
+    if (gui_gui_open == 1 && handle_gui_input(gui_state_block, evt))
+        return 1;
+
+    if (type == KEY_EVENT && evt->down == 1 && evt->code != 0) {
+        unsigned char open = gui_gui_open;
+        int code = evt->code;
+        // F11 closes the GUI. The bind key is handled above so it cannot be
+        // closed again by a repeated keydown in the same physical press.
         if (code == KEY_F11 && open) {
             queue_module_toggle(module_manager, gui_module_descriptor, 0);
             return 1;
@@ -170,6 +251,10 @@ extern "C" void gui_on_toggle(EvHook *hook) {
     // the flag first makes it run the whole sequence: set the flag, grab the mouse, close the screen.
     set_in_game(ctx->jvm, ctx->minecraft, 0);
     java_call_minecraft_set_ingame_focus(ctx->jvm, ctx->minecraft);
+    StarlineIrc_SetUiOpenState(0, 0);
+    ins_irc_on_gui_close();
+    ins_list_on_gui_close();
+    gui_preview_close_popover();
     close_popup_now(gui_state_block);
     reset_drag_state(gui_state_block);
     if (gui_shutting_down)
@@ -187,8 +272,27 @@ extern "C" void gui_on_hud_tick(unsigned char *h) {
     h[0x10] |= 3;
 }
 
+static void migrate_legacy_orange(float *r, float *g, float *b) {
+    float dr = *r - 0.953f;
+    float dg = *g - 0.365f;
+    float db = *b - 0.071f;
+    if (dr > -0.01f && dr < 0.01f && dg > -0.01f && dg < 0.01f && db > -0.01f && db < 0.01f) {
+        *r = 180.0f / 255.0f;
+        *g = 180.0f / 255.0f;
+        *b = 208.0f / 255.0f;
+    }
+}
+
 extern "C" void gui_on_hud_render(EvHook *hook) {
     Ctx *ctx = hook->ctx;
+    // Migrate legacy Starline default orange once (e.g. from older saved profiles on disk) to #B4B4D0FF.
+    static unsigned char insomnia_accent_migrated = 0;
+    if (!insomnia_accent_migrated) {
+        insomnia_accent_migrated = 1;
+        migrate_legacy_orange(&gui_accent_color_setting_field_0x8, &gui_accent_color_setting_field_0xc, &gui_accent_color_setting_field_0x10);
+        migrate_legacy_orange(&mod_overlay_name_colour, &mod_overlay_name_colour_second, &mod_overlay_name_colour_third);
+        migrate_legacy_orange(&backtrack_color_setting[0], &backtrack_color_setting[1], &backtrack_color_setting[2]);
+    }
     gui_accent_colour = nvg_rgb_f(gui_accent_color_setting_field_0x8, gui_accent_color_setting_field_0xc, gui_accent_color_setting_field_0x10);
     gui_compact_mode = gui_compact_value;
     gui_wide_mode = gui_wide_value;

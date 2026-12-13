@@ -17,8 +17,8 @@
 //   velocity_mode_2_reduce      after our attack (mode 2)
 //   velocity_shared_conditions  the "require_*" and target conditions
 //   velocity_tick_mode_0        every tick (modes 0 and 1)
-#include "slinky/engine.h"
-#include "slinky/jids.h"
+#include "starline/engine.h"
+#include "starline/jids.h"
 
 struct Vec3 { double x, y, z; };
 struct Rot { float yaw, pitch; };

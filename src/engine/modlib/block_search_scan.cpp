@@ -1,5 +1,5 @@
 // 0x40000: 24-byte entry vector accessors, comparators
-#include "slinky/engine.h"
+#include "starline/engine.h"
 struct Ent { void *name; long long q; int d; int key; };
 struct Vec { unsigned long long size, cap; Ent *data; };
 extern "C" unsigned long long search_list_read_u64(unsigned long long *p) { return *p; }
@@ -185,7 +185,7 @@ extern "C" BMesh *find_insert_mesh_record_chunk(unsigned long long key) {
 }
 
 // ---- world events: chunk unload (0) / load (1) rebuild the chunk's meshes, block change (2) edits one ----
-#include "slinky/jids.h"
+#include "starline/jids.h"
 struct WEv { Jvm *jvm; jobject world; unsigned type; int a, b, c, id; };
 FN(jobject, java_world_get_chunk_from_chunk_coords, (Jvm *jvm, jobject chunk, int cx, int cz));
 FN(jobject, java_get_chunk_storage_arrays, (Jvm *jvm, jobject chunk));
@@ -195,6 +195,12 @@ FN(int, block_coordinate, (int x));
 FN(void, rebuild_block_esp_mesh, (BMesh *m));
 FN(void, free_block_search_section_lists, (Lists *l));
 extern "C" void (*block_esp_block_scan_callback)(int cx, int sy, int cz, void *ids, BMesh **out);
+static bool clear_chunk_scan_exception(Jvm *jvm) {
+    if (!jvm || !jvm->env || !*jvm->env) return false;
+    if (!(*jvm->env)->ExceptionCheck(jvm->env)) return false;
+    (*jvm->env)->ExceptionClear(jvm->env);
+    return true;
+}
 static inline __attribute__((always_inline)) void drop_rec(Lists *dst) {
     unsigned long long i = dst - block_esp_mesh_count_capacity.data;
     block_esp_mesh_count_capacity.size--;
@@ -274,19 +280,25 @@ extern "C" void equipment_event(WEv *ev) {
     }
     if (ev->type != 1) return;
     Jvm *jvm = ev->jvm;
+    if (!jvm || !jvm->env || !*jvm->env || !ev->world) return;
     int cx = ev->a, cz = ev->b;
     jobject chunk = java_world_get_chunk_from_chunk_coords(jvm, ev->world, cx, cz);
+    if (clear_chunk_scan_exception(jvm)) return;
     if (!chunk) return;
     BMesh *out = 0;
     JNIEnv *env = jvm->env;
     jobjectArray secs = (jobjectArray)java_get_chunk_storage_arrays(jvm, chunk);
+    if (clear_chunk_scan_exception(jvm)) return;
     if (!secs) return;
     for (int i = 0; i != 16; i++) {
         jobject sec = (*env)->GetObjectArrayElement(env, secs, i);
+        if (clear_chunk_scan_exception(jvm)) return;
         if (!sec) continue;
         jarray ids = (jarray)java_get_id_b20(jvm, sec);
+        if (clear_chunk_scan_exception(jvm)) return;
         if (!ids) continue;
         void *p = (*env)->GetPrimitiveArrayCritical(env, ids, 0);
+        if (clear_chunk_scan_exception(jvm)) return;
         if (!p) continue;
         block_esp_block_scan_callback(cx, i, cz, p, &out);
         (*env)->ReleasePrimitiveArrayCritical(env, ids, p, 0);

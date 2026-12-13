@@ -10,8 +10,8 @@
 //   auto_soup_enable         switched on: start over
 //   auto_soup_asm_pins_keep  helper: one random delay
 //   auto_soup_on_tick        every tick: the next step
-#include "slinky/engine.h"
-#include "slinky/jids.h"
+#include "starline/engine.h"
+#include "starline/jids.h"
 
 struct Range { float lo, hi; };
 

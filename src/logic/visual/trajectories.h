@@ -3,7 +3,7 @@
 // functions: gui trajectories_gui, register trajectories_register
 // implementation: src/logic/visual/trajectories.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 S(str_main_in_trajectories); // "Main"
 S(str_render_when_holding); // "Render when holding"

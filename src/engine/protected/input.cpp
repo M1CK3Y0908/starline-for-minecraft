@@ -8,9 +8,11 @@
 //
 // The API is named from its
 // arguments and how the result is used.
-#include "slinky/engine.h"
-#include "slinky/win32.h"
-#include "slinky/platform.h"
+#include "starline/engine.h"
+#include "starline/win32.h"
+#include "starline/platform.h"
+#include "starline/stream_proof.h"
+extern "C" void starline_logf(const char *, ...);
 
 FN(int, windows_key_to_client_key, (unsigned long long vk));   // Windows virtual key -> client key code (0 = unmapped)
 
@@ -92,6 +94,16 @@ extern "C" LRESULT game_window_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         else if (wp == 0x12) vk = extended ? 0xa5 : 0xa4;         // right / left alt
         int code = windows_key_to_client_key(vk);
         if (code && send_key(code, (msg & ~4u) == 0x100)) return 0;
+        // Intercept F11 (VK_F11 = 0x7A) for borderless fullscreen while Stream Proof is active
+        // so Minecraft never enters exclusive fullscreen (which would occlude the overlay).
+        if (wp == 0x7A && StreamProof_ShouldInterceptF11()) {
+            bool is_down = (msg & ~4u) == 0x100;
+            bool is_repeat = (lp & 0x40000000) != 0;
+            if (is_down && !is_repeat) {
+                StreamProof_ToggleBorderless(hwnd);
+            }
+            return 0;
+        }
         break;
     }
     case 0x0102: {   // WM_CHAR: UTF-16 unit -> UTF-8
@@ -141,8 +153,16 @@ extern "C" LRESULT game_window_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     return pass_on(hwnd, msg, wp, lp);
 }
 
+extern "C" HWND starline_get_game_hwnd(void) { return input_hooked_window; }
+
 // ---- hook the game window once an input handler exists (called every frame) ----
 extern "C" void hook_game_window() {
+    static int diagnostics;
+    if (diagnostics < 8) {
+        starline_logf("input: hook attempt handler=%p original=%p", (void *)input_input_handler_hooked_into_game,
+                    (void *)input_game_s_original_window_procedure);
+        diagnostics++;
+    }
     if (!input_input_handler_hooked_into_game || input_game_s_original_window_procedure) return;
     HWND hwnd = input_hooked_window;
     if (!hwnd) {
@@ -168,6 +188,7 @@ extern "C" void hook_game_window() {
         return;
     }
     input_game_s_original_window_procedure = (WNDPROC)previous;
+    starline_logf("input: game window hooked hwnd=%p unicode=%d", hwnd, (int)w);
 }
 
 // ---- undo hook_game_window (called once while unloading) ----
@@ -191,16 +212,16 @@ extern "C" void post_synthetic_click(bool left, bool down) {
     pfn_PostMessage(input_hooked_window ? input_hooked_window : GetForegroundWindow(), msg, 0, 0);
 }
 
-// ---- unload: a thread waits a second (so the hooks have returned) then frees the DLL ----
+// ---- unload: wait briefly for hook_update_display to unwind, join threads, tear down, then free the DLL ----
 extern "C" DWORD unload_thread(LPVOID module) {
-    slinky_logf("unload thread: waiting for the hooks to be out");
-    Sleep(1000);
-    slinky_logf("unload thread: teardown");
-    if (!slinky_teardown()) {   // release what start-up built (init.cpp), then the DLL itself
-        slinky_logf("unload thread: teardown aborted, hooks are still live; keeping the client loaded");
+    starline_logf("unload thread: waiting for active hooks to return");
+    Sleep(350);
+    starline_logf("unload thread: teardown");
+    if (!starline_teardown()) {   // release what start-up built (init.cpp), then the DLL itself
+        starline_logf("unload thread: teardown aborted, hooks are still live; keeping the client loaded");
         return 0;
     }
-    slinky_logf("unload thread: FreeLibrary");
+    starline_logf("unload thread: FreeLibraryAndExitThread");
     FreeLibraryAndExitThread((HMODULE)module, 0);
     return 0;
 }

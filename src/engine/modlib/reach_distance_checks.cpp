@@ -1,5 +1,5 @@
 // 0x36000: distance comparisons (vec3_distance takes its two Vec3 by value = pointers to caller copies)
-#include "slinky/engine.h"
+#include "starline/engine.h"
 struct Vec3 { double x, y, z; };
 FN(double, vec3_distance, (Vec3 *a, Vec3 *b));
 FN(Vec3, java_get_entity_pos_x, (void *jvm, void *entity));

@@ -6,7 +6,7 @@
 // Callbacks (descriptor slots +0x1d8 / +0x1e8):
 //   auto_tool_on_inventory_tick  every tick
 //   auto_tool_on_shutdown        module unloaded: free the allowed-block list
-#include "slinky/engine.h"
+#include "starline/engine.h"
 
 struct Vec3 { double x, y, z; };
 

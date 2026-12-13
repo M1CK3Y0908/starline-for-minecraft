@@ -3,7 +3,7 @@
 // functions: gui lag_range_gui, register lag_range_register, status lag_range_status
 // implementation: src/logic/combat/lag_range.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 S(str_main_in_lag_range); // "Main"
 S(str_flush_if); // "Flush if"

@@ -8,7 +8,7 @@
 // Callbacks (descriptor slots +0x48 / +0x78):
 //   fake_lag_on_tick         every tick: decide how long packets may be held
 //   fake_lag_on_packet_sent  every packet (both directions): hold or release
-#include "slinky/engine.h"
+#include "starline/engine.h"
 
 // ---- settings ----
 extern "C" float fake_lag_inbound_value;              // "inbound" (ms)

@@ -8,7 +8,7 @@
 //
 // Callback (descriptor slot +0x78):
 //   no_item_release_on_packet_sent  every outgoing packet
-#include "slinky/engine.h"
+#include "starline/engine.h"
 
 // ---- settings ----
 extern "C" unsigned no_item_release_mode;   // "mode"

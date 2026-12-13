@@ -1,4 +1,5 @@
-#include "slinky/engine.h"
+#include "starline/engine.h"
+#include "starline/jids.h"
 FN(void, libc_free, (void *ptr));
 FN(unsigned long long, libc_strlen, (const char *str));
 struct Vec { unsigned long long size, cap; void *data; };
@@ -34,16 +35,30 @@ FN(int, java_get_chunk_z_position, (void *jvm, void *chunk));
 struct Rec { void *jvm; void *world; int one; int id; int lvl; int padding_1c, padding_20, padding_24; };
 FN(void, equipment_event, (Rec *r));
 struct S3f { void *jvm; char padding_08[0x18]; void *world; };
+static bool clear_chunk_scan_exception(Jvm *jvm) {
+    if (!jvm || !jvm->env || !*jvm->env) return false;
+    if (!(*jvm->env)->ExceptionCheck(jvm->env)) return false;
+    (*jvm->env)->ExceptionClear(jvm->env);
+    return true;
+}
 extern "C" void block_esp_queue_loaded_chunks(S3f *s) {
+    if (!s || !s->jvm || !s->world) return;
     void *chunk_provider_client = java_get_world_chunk_provider_client(s->jvm, s->world);
+    if (clear_chunk_scan_exception((Jvm *)s->jvm)) return;
     if (!chunk_provider_client) return;
     void *list = java_get_chunk_provider_client(s->jvm, chunk_provider_client);
+    if (clear_chunk_scan_exception((Jvm *)s->jvm)) return;
+    if (!list) return;
     int n = java_call_list_size(s->jvm, list);
+    if (clear_chunk_scan_exception((Jvm *)s->jvm)) return;
     if (n <= 0) return;
     for (int i = 0; i != n; i++) {
         void *element = java_call_list_get(s->jvm, list, i);
+        if (clear_chunk_scan_exception((Jvm *)s->jvm)) return;
+        if (!element) continue;
         int chunk_x_position = java_get_chunk_x_position(s->jvm, element);
         int lvl = java_get_chunk_z_position(s->jvm, element);
+        if (clear_chunk_scan_exception((Jvm *)s->jvm)) return;
         Rec r;
         r.jvm = s->jvm;
         r.world = s->world;

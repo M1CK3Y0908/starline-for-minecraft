@@ -7,7 +7,7 @@
 // Callbacks (descriptor slots +0x98 / +0x118):
 //   free_look_on_module_toggle    keybind pressed / released
 //   free_look_on_rotation_update  rotation hook: keep the player's rotation at the saved one
-#include "slinky/engine.h"
+#include "starline/engine.h"
 
 // ---- settings ----
 extern "C" unsigned free_look_target_perspective_value;   // "target_perspective"

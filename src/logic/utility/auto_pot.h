@@ -3,7 +3,7 @@
 // functions: gui auto_pot_gui, register auto_pot_register
 // implementation: src/logic/utility/auto_pot.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 S(str_main_in_auto_pot); // "Main"
 S(str_delay_in_auto_pot); // "delay"

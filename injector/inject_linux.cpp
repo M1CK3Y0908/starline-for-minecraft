@@ -378,12 +378,12 @@ bool private_copy(const std::string &library, unsigned long pid, std::string &ho
         return false;
     }
 
-    std::string pattern = "/proc/" + std::to_string(pid) + "/root/tmp/slinky-inject-XXXXXX";
+    std::string pattern = "/proc/" + std::to_string(pid) + "/root/tmp/starline-inject-XXXXXX";
     int fd = mkstemp(pattern.data());
     if (fd >= 0) {
         target_path = pattern.substr(pattern.find("/tmp/"));
     } else {
-        pattern = "/tmp/slinky-inject-XXXXXX";
+        pattern = "/tmp/starline-inject-XXXXXX";
         fd = mkstemp(pattern.data());
         target_path = pattern;
     }
@@ -548,20 +548,20 @@ std::string NativeLogPath() {
     const char *tmp = std::getenv("TMPDIR");
     std::string dir = (tmp && *tmp) ? tmp : "/tmp";
     if (!dir.empty() && dir.back() != '/') dir += '/';
-    return dir + "slinky-<pid>/slinky-native.log";
+    return dir + "starline-<pid>/starline-native.log";
 }
 
 std::string NativeLogPathFor(unsigned long pid) {
     const char *tmp = std::getenv("TMPDIR");
     std::string dir = (tmp && *tmp) ? tmp : "/tmp";
     if (!dir.empty() && dir.back() != '/') dir += '/';
-    dir += "slinky-" + std::to_string(pid) + "/";
-    const char *candidates[] = {"slinky-native.log", "slinky.log", "slinky_native.log"};
+    dir += "starline-" + std::to_string(pid) + "/";
+    const char *candidates[] = {"starline-native.log", "starline.log", "starline_native.log"};
     for (const char *name : candidates) {
         std::ifstream in(dir + name);
         if (in) return dir + name;
     }
-    return dir + "slinky-native.log";
+    return dir + "starline-native.log";
 }
 
 unsigned CountMinecraftCandidates() {

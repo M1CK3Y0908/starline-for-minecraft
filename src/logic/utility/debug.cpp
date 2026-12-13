@@ -10,7 +10,7 @@
 //   debug_on_packet_sent  every outgoing packet: track item use start / stop
 //   debug_on_attack_post  after a click: count it
 //   debug_on_late_tick    every tick: click line
-#include "slinky/engine.h"
+#include "starline/engine.h"
 
 // Chat line formats.
 S(str_sect_7_03d_debug_hurt_time_sec);   // hurt time line

@@ -3,7 +3,7 @@
 // functions: gui inv_walk_gui, register inv_walk_register, status inv_walk_status
 // implementation: src/logic/move/inv_walk.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 S(str_main_in_inv_walk); // "Main"
 S(str_other_containers); // "Other containers"

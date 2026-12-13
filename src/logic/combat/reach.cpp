@@ -7,7 +7,7 @@
 //
 // Callback (descriptor slot +0xc8):
 //   reach_on_reach_query  every tick
-#include "slinky/engine.h"
+#include "starline/engine.h"
 
 // ---- settings ----
 extern "C" float reach_distance;                 // "distance": reach in blocks

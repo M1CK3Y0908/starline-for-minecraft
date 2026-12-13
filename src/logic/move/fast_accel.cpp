@@ -6,7 +6,7 @@
 //
 // Callback (descriptor slot +0x1a8):
 //   fast_accel_on_move_flying  every movement update, before the game applies the input
-#include "slinky/engine.h"
+#include "starline/engine.h"
 
 struct Vec3 { double x, y, z; };
 

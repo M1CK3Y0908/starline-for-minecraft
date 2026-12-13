@@ -3,7 +3,7 @@
 // functions: gui fast_accel_gui, register fast_accel_register
 // implementation: src/logic/move/fast_accel.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 S(str_main_in_fast_accel); // "Main"
 S(str_conditions_in_fast_accel); // "Conditions"

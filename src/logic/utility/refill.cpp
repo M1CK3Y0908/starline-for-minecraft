@@ -9,7 +9,7 @@
 //   refill_enable              switched on: start over
 //   refill_classify_27_main    helper: sort the 27 inventory slots by what they hold
 //   refill_on_inventory_tick   every tick: the next step
-#include "slinky/engine.h"
+#include "starline/engine.h"
 
 struct Range { float lo, hi; };
 

@@ -3,7 +3,7 @@
 // functions: gui anti_debuff_gui, register anti_debuff_register
 // implementation: src/logic/visual/anti_debuff.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 S(str_effects); // "Effects"
 S(str_blindness_in_anti_debuff); // "blindness"

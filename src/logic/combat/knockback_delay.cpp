@@ -8,8 +8,8 @@
 // Callbacks (descriptor slots +0x68 / +0x168):
 //   knockback_delay_on_packet_received  every incoming packet (network thread): hold or release
 //   knockback_delay_on_late_tick        every tick: decide whether delaying is allowed
-#include "slinky/engine.h"
-#include "slinky/jids.h"
+#include "starline/engine.h"
+#include "starline/jids.h"
 
 struct Vec3 { double x, y, z; };
 struct Rot { float yaw, pitch; };

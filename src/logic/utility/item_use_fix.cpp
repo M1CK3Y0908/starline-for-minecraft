@@ -7,7 +7,7 @@
 // Callbacks (descriptor slots +0x128 / +0x138):
 //   item_use_fix_clear_hitting_block    before the right click
 //   item_use_fix_restore_hitting_block  after the right click
-#include "slinky/engine.h"
+#include "starline/engine.h"
 
 // ---- module state ----
 extern "C" unsigned char item_use_fix_item_use_flag;   // 1: we cleared the flag and must restore it

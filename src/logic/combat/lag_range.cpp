@@ -14,7 +14,7 @@
 //   lag_range_render_box_interpolated    every frame: draw a box where the server thinks we are
 //   lag_range_packet_hook_hold           every outgoing packet (network thread): hold or release
 //   lag_range_tick_decide_whether        every tick: may we hold packets now?
-#include "slinky/engine.h"
+#include "starline/engine.h"
 
 struct Vec3 { double x, y, z; };
 struct Range { float lo, hi; };

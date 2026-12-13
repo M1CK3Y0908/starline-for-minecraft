@@ -12,7 +12,7 @@
 //   knockback_displace_on_attack_post      after an attack
 //   knockback_displace_on_late_tick        every tick: turn back, bookkeeping
 //   knockback_displace_direction           helper: -1 = left, +1 = right
-#include "slinky/engine.h"
+#include "starline/engine.h"
 
 struct Rot { float yaw, pitch; };
 struct Range { float lo, hi; };

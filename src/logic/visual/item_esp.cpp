@@ -9,8 +9,8 @@
 //   item_esp_shutdown  module unloaded: free the labels and the item list
 //   item_esp_tick      every tick: collect the items
 //   item_esp_render    every frame: boxes, then the count labels
-#include "slinky/engine.h"
-#include "slinky/jids.h"
+#include "starline/engine.h"
+#include "starline/jids.h"
 
 struct Vec3 { double x, y, z; };
 struct Color3 { float r, g, b; };

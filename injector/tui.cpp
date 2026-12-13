@@ -77,6 +77,31 @@ const char *const kDogFrames[5][kDogRows] = {
 
 void sleep_ms(int ms) { std::this_thread::sleep_for(std::chrono::milliseconds(ms)); }
 
+void OutputBytes(const char *data, size_t len) {
+#ifdef _WIN32
+    static HANDLE s_hConOut = INVALID_HANDLE_VALUE;
+    if (s_hConOut == INVALID_HANDLE_VALUE) {
+        s_hConOut = CreateFileW(L"CONOUT$", GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, 0, NULL);
+        if (s_hConOut == INVALID_HANDLE_VALUE) {
+            s_hConOut = GetStdHandle(STD_OUTPUT_HANDLE);
+        }
+    }
+    if (s_hConOut != INVALID_HANDLE_VALUE) {
+        int wlen = MultiByteToWideChar(CP_UTF8, 0, data, (int)len, NULL, 0);
+        if (wlen > 0) {
+            std::wstring wstr((size_t)wlen, L'\0');
+            MultiByteToWideChar(CP_UTF8, 0, data, (int)len, &wstr[0], wlen);
+            DWORD written = 0;
+            if (WriteConsoleW(s_hConOut, wstr.data(), (DWORD)wlen, &written, NULL)) {
+                return;
+            }
+        }
+    }
+#endif
+    std::fwrite(data, 1, len, stdout);
+    std::fflush(stdout);
+}
+
 }  // namespace
 
 // ---- palette, byte for byte from the reference ----
@@ -93,7 +118,10 @@ const char *yellow() { return g_colour ? "\x1b[38;5;208m" : ""; }
 
 bool EnableAnsi() {
 #ifdef _WIN32
-    HANDLE out = GetStdHandle(STD_OUTPUT_HANDLE);
+    HANDLE out = CreateFileW(L"CONOUT$", GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, 0, NULL);
+    if (out == INVALID_HANDLE_VALUE) {
+        out = GetStdHandle(STD_OUTPUT_HANDLE);
+    }
     DWORD mode = 0;
     if (!out || out == INVALID_HANDLE_VALUE || !GetConsoleMode(out, &mode)) return false;
     g_colour = SetConsoleMode(out, mode | ENABLE_VIRTUAL_TERMINAL_PROCESSING) != FALSE;
@@ -128,15 +156,13 @@ void Screen::Write(const std::string &text) {
         page_buffer_ += text;
         return;
     }
-    std::fwrite(text.data(), 1, text.size(), stdout);
-    std::fflush(stdout);
+    OutputBytes(text.data(), text.size());
 }
 
 void Screen::FlushPage() {
     if (page_buffer_.empty()) return;
     composing_ = false;
-    std::fwrite(page_buffer_.data(), 1, page_buffer_.size(), stdout);
-    std::fflush(stdout);
+    OutputBytes(page_buffer_.data(), page_buffer_.size());
     page_buffer_.clear();
 }
 
@@ -177,8 +203,7 @@ void Screen::EnterScreen() {
 void Screen::LeaveScreen() {
     if (!animate_ || !on_alternate_screen_) return;
     FlushPage();
-    std::fwrite("\x1b[?1049l", 1, 8, stdout);
-    std::fflush(stdout);
+    OutputBytes("\x1b[?1049l", 8);
     on_alternate_screen_ = false;
 }
 
@@ -267,7 +292,7 @@ void Screen::Emit(const char *colour, const std::string &value) {
 void Screen::SupportNote() {
     std::string note = white();
     note += "If you need further support, please visit: ";
-    note += "https://slinky.gg/contact/";
+    note += "https://starline.gg/contact/";
     note += "\r\n\r\n";
     note += reset();
     Write(note);
@@ -281,8 +306,7 @@ void Screen::RepaintMascot() {
     // Save the cursor, jump home, redraw the mascot, come back: the dog stays anchored
     // no matter where the text beneath it ended.
     std::string out = "\x1b[s\x1b[H" + MascotFrame() + "\x1b[u";
-    std::fwrite(out.data(), 1, out.size(), stdout);
-    std::fflush(stdout);
+    OutputBytes(out.data(), out.size());
     if (walking_ && !failed_) {
         frame_ = (frame_ + 1) % 4;
         ground_offset_ += 1;

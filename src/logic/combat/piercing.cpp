@@ -8,7 +8,7 @@
 //   piercing_decide_which_entity   0 = hit the first entity, 1 = hit the second, 2 = no preference
 //   piercing_should_pierce_blocks  true while block piercing is active
 //   piercing_on_reach_query        mark the module as active
-#include "slinky/engine.h"
+#include "starline/engine.h"
 
 // ---- settings ----
 extern "C" unsigned char piercing_module_enabled;

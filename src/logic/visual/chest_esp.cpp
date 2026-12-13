@@ -6,7 +6,7 @@
 // Callbacks (descriptor slots +0x48 / +0xa8):
 //   chest_esp_on_tick          every tick: collect the containers
 //   chest_esp_on_render_world  every frame: draw them
-#include "slinky/engine.h"
+#include "starline/engine.h"
 
 struct Vec3 { double x, y, z; };
 struct Found { Vec3 pos; int id; int padding_1c; };   // one container (0x20 bytes)

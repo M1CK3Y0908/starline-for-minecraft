@@ -3,7 +3,7 @@
 // functions: gui knockback_displace_gui, register knockback_displace_register, status knockback_displace_status
 // implementation: src/logic/combat/knockback_displace.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 S(str_0f_in_knockback_displace); // "%.0f°"
 S(str_main_in_knockback_displace); // "Main"

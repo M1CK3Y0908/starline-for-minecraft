@@ -3,7 +3,7 @@
 // functions: gui chest_stealer_gui, register chest_stealer_register
 // implementation: src/logic/utility/chest_stealer.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 S(str_main_in_chest_stealer); // "Main"
 S(str_delay_after_open_in_chest_stealer); // "delay_after_open"

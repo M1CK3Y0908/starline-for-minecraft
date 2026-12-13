@@ -1,5 +1,5 @@
 // 0xc000: named profiles (non-global modules) load/save via cJSON
-#include "slinky/engine.h"
+#include "starline/engine.h"
 struct cJSON;
 struct Mod { char padding_00[0x18]; unsigned char flags; };
 struct Mods { Mod **data; unsigned long long count; };
@@ -16,7 +16,7 @@ FN(int, settings_path_ensure, (char **path));
 FN(void, free_path, (char **path));
 FN(int, write_text_file, (char **path, const char *data, bool text));
 FN(void, set_saved_string, (const char *s));
-extern "C" const char str_slinky_in_profiles[], str_profiles[];
+extern "C" const char str_starline_in_profiles[], str_profiles[];
 extern "C" unsigned char settings_dirty_flag;
 
 extern "C" bool load_module_states(const char *text, Mods *mods) {
@@ -49,7 +49,7 @@ extern "C" int save_profile(const char *name, bool text, Mods *mods) {
     char *path;
     int error_code = settings_path(&path);
     if (error_code) return error_code;
-    if ((error_code = settings_path_append(&path, str_slinky_in_profiles)) != 0) goto clean;
+    if ((error_code = settings_path_append(&path, str_starline_in_profiles)) != 0) goto clean;
     if ((error_code = settings_path_ensure(&path)) != 0) goto clean;
     if ((error_code = settings_path_append(&path, str_profiles)) != 0) goto clean;
     if ((error_code = settings_path_ensure(&path)) != 0) goto clean;
@@ -193,7 +193,7 @@ extern "C" int delete_profile_file(const char *name) {   // delete profile file
     char *path;
     int error_code = settings_path(&path);
     if (error_code) return error_code;
-    if ((error_code = settings_path_append(&path, str_slinky_in_profiles)) == 0 && (error_code = settings_path_append(&path, str_profiles)) == 0 &&
+    if ((error_code = settings_path_append(&path, str_starline_in_profiles)) == 0 && (error_code = settings_path_append(&path, str_profiles)) == 0 &&
         (error_code = settings_path_append(&path, name)) == 0)
         error_code = delete_file_path(&path);
     free_path(&path);
@@ -203,7 +203,7 @@ extern "C" int open_profiles_folder() {   // open the profiles folder
     char *path;
     int error_code = settings_path(&path);
     if (error_code) return error_code;
-    if ((error_code = settings_path_append(&path, str_slinky_in_profiles)) == 0 && (error_code = settings_path_append(&path, str_profiles)) == 0)
+    if ((error_code = settings_path_append(&path, str_starline_in_profiles)) == 0 && (error_code = settings_path_append(&path, str_profiles)) == 0)
         error_code = open_path_explorer(&path);
     free_path(&path);
     return error_code;
@@ -212,7 +212,7 @@ extern "C" int list_profiles(void *ctx, void *callback) {   // list profiles
     char *path;
     int error_code = settings_path(&path);
     if (error_code) return error_code;
-    if ((error_code = settings_path_append(&path, str_slinky_in_profiles)) == 0 && (error_code = settings_path_ensure(&path)) == 0 &&
+    if ((error_code = settings_path_append(&path, str_starline_in_profiles)) == 0 && (error_code = settings_path_ensure(&path)) == 0 &&
         (error_code = settings_path_append(&path, str_profiles)) == 0 && (error_code = settings_path_ensure(&path)) == 0)
         error_code = find_files(&path, ctx, callback);
     free_path(&path);
@@ -322,6 +322,10 @@ extern "C" unsigned char load_module_settings(cJSON *root, Mods *mods, Mod *mm) 
         apply_module_state(mods, m, key);
         m->hold = (m->flags & 8) ? 0 : cjson_is_true(cjson_get_object_item(json, str_hold)) != 0;
     }
+    if (!(f & 4)) {
+        if (cjson_is_true(cjson_get_object_item(json, "__hidden")) != 0) m->flags |= 0x20u;
+        else m->flags &= ~0x20u;
+    }
     if (!m->visit) return true;
     Visit vv = {json, 0, 0};
     m->visit(&vv);
@@ -341,6 +345,9 @@ extern "C" unsigned char save_module_settings(cJSON *root, Mod *mm) {
             f = m->flags;
         }
         if (!(f & 8) && m->hold == 1 && !cjson_add_item_to_object(json, str_hold, 1)) return false;
+    }
+    if (!(f & 4) && (f & 0x20u)) {
+        if (!cjson_add_item_to_object(json, "__hidden", 1)) return false;
     }
     if (!m->visit) return true;
     Visit vv = {json, 1, 0};

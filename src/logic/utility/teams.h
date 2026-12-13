@@ -3,7 +3,7 @@
 // functions: gui teams_gui, register teams_register
 // implementation: src/logic/utility/teams.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 S(str_main_in_teams); // "Main"
 S(str_match_self_color); // "match_self_color"

@@ -3,7 +3,7 @@
 // functions: gui backtrack_gui, register backtrack_register, status backtrack_status
 // implementation: src/logic/combat/backtrack.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 S(str_main_in_backtrack); // "Main"
 S(str_real_position_indicator); // "Real position indicator"
@@ -37,6 +37,16 @@ D(backtrack_disable_on_hit_setting);                    // setting bool "disable
 D(backtrack_render_remote_pos_setting);                    // setting bool "render_remote_pos"
 D(backtrack_render_remote_pos);                    // current value of setting "render_remote_pos" (+0x18)
 
+struct ToggleSetting {
+    char padding_00[0x10];
+    const char *label;
+    unsigned char value;
+    unsigned char saved;
+    char padding_1a[6];
+};
+
+extern "C" ToggleSetting backtrack_indicator_animations_setting;
+
 extern "C" void backtrack_gui(void *gui, void *window) {
     W_label(gui, window, str_main_in_backtrack);
     W_range(window, gui, backtrack_target_dist_setting);
@@ -51,6 +61,7 @@ extern "C" void backtrack_gui(void *gui, void *window) {
         W_slider(window, gui, backtrack_indicator_line_width_setting);
         W_bool(window, gui, backtrack_indicator_filled_setting);
         W_bool(window, gui, backtrack_indicator_rotate_setting);
+        W_bool(window, gui, &backtrack_indicator_animations_setting);
     }
     W_label(gui, window, str_conditions_in_backtrack);
     W_bool(window, gui, backtrack_require_mouse_pressed_setting);
@@ -68,6 +79,7 @@ extern "C" void backtrack_register(void *module) {
     R_num(module, str_indicator_line_width, backtrack_indicator_line_width_setting);
     R_bool(module, str_indicator_filled, backtrack_indicator_filled_setting);
     R_bool(module, str_indicator_rotate, backtrack_indicator_rotate_setting);
+    R_bool(module, "indicator_animations", &backtrack_indicator_animations_setting);
     R_bool(module, str_require_mouse_pressed_in_backtrack, backtrack_require_mouse_pressed_setting);
     R_bool(module, str_require_weapon_in_backtrack, backtrack_require_weapon_setting);
 }

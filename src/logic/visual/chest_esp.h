@@ -3,7 +3,7 @@
 // functions: gui chest_esp_gui, register chest_esp_register
 // implementation: src/logic/visual/chest_esp.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 S(str_main_in_chest_esp); // "Main"
 S(str_target_in_chest_esp); // "Target"

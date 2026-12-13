@@ -1,6 +1,6 @@
 // 0x47000: pick the best inventory slot for an item category and plan the swap
-#include "slinky/engine.h"
-#include "slinky/jids.h"
+#include "starline/engine.h"
+#include "starline/jids.h"
 FN(void *, java_get_entity_player_inventory, (void *jvm, void *entity_player));
 FN(void *, java_call_iinventory_get_stack_in_slot, (void *jvm, void *object, int slot));
 FN(void *, java_get_inventory_player_main_inventory, (void *jvm, void *inventory_player));

@@ -12,7 +12,7 @@
 //   criticals_on_frame        every frame: change the game speed (timer mode)
 //   criticals_on_packet_sent  every movement packet: hold it back (packet mode)
 //   criticals_on_toggle       module switched off: restore the game speed
-#include "slinky/engine.h"
+#include "starline/engine.h"
 
 struct Vec3 { double x, y, z; };
 

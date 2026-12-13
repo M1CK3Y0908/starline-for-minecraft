@@ -1,7 +1,8 @@
 // Native getMouseOver hook, including its first-call GUI setup.
-#include "slinky/engine.h"
-#include "slinky/jids.h"
-#include "slinky/platform.h"
+#include "starline/engine.h"
+#include "starline/jids.h"
+#include "starline/platform.h"
+#include "starline/win32.h"
 
 struct HCtx { Jvm *jvm; void *module_manager; void *profile_list; void *minecraft; void *world; void *player; void *key_state_table; void *target;
               unsigned char in_game; unsigned char padding_41[3]; int padding_44; };
@@ -14,14 +15,14 @@ extern "C" JIds *java_natives_world_cached_jni_ids;
 extern "C" char java_natives_world_module_manager[], java_natives_frame_module_manager_target_state[];   // module manager, target state
 extern "C" void *init_profile_list, *java_natives_world_key_state_table_one_byte;
 extern "C" char *ptr_to_gui_module_descriptor;                 // client settings block (+0x14: GUI open)
-extern "C" Pair16 init_slinkychannelhandler_class_constructor;                 // netty handler class + ctor
+extern "C" Pair16 init_starlinechannelhandler_class_constructor;                 // netty handler class + ctor
 extern "C" unsigned char hooks_one_time_initialisation_done;          // one-time initialisation done
 extern "C" unsigned char java_natives_frame_client_shutting_down_natives_check;          // set by the unload sequence: the entry is inert once it is 1
 extern "C" const double hooks_default_reach_3_0_hitbox[2];       // default reach 3.0, hitbox expand 0.1
 
 FN(void, call_get_mouse_over, (Jvm *jvm, void *renderer, float partial_ticks));   // EntityRenderer.getMouseOver (original)
 FN(void *, get_minecraft, (Jvm *jvm));                                       // Minecraft instance
-FN(int, register_channel_class, (Jvm *jvm, Pair16 *handler));                          // keep "slinky_handler" in the netty pipeline
+FN(int, register_channel_class, (Jvm *jvm, Pair16 *handler));                          // keep "starline_handler" in the netty pipeline
 FN(void, update_mouse_sensitivity_step, (Jvm *jvm, void *minecraft));
 FN(void *, get_local_player, (Jvm *jvm, void *minecraft));                             // player
 FN(void *, get_world, (Jvm *jvm, void *minecraft));                             // world
@@ -34,7 +35,7 @@ FN(void, release_tracked_owner, ());
 // ---- GUI setup, once, on the render thread of the game (needs its OpenGL context) ----
 // Load the GL entry points, create the NanoVG context the GUI draws with, and the window object
 // (GuiWindow, created below) that carries it and the font ids.
-extern "C" int slinky_load_gl(void *(*get)(const char *name));
+extern "C" int starline_load_gl(void *(*get)(const char *name));
 extern "C" void *nvgCreateGL3(int flags);
 enum { NVG_ANTIALIAS = 1, NVG_STENCIL_STROKES = 2 };   // the shader is the EDGE_AA variant
 struct GuiWindow { void *ig; double t; int w, h; float sw, sh, scale; int padding_24; void *fb; float clear[4];
@@ -44,14 +45,61 @@ extern "C" char gui_state_block[];                                   // GUI stat
 extern "C" const unsigned char hooks_embedded_truetype_inter_medium_inter[], hooks_embedded_truetype_inter_medium_inter_second[];   // embedded TrueType: Inter Medium, Inter Bold
 extern "C" const unsigned char hooks_64x64_gui_icon_atlas[];                   // 64x64 GUI icon atlas (PNG, 5129 bytes)
 extern "C" int nvgCreateImageMem(void *ctx, int imageFlags, unsigned char *data, int ndata);
+extern "C" void nvg_delete_image(void *nvg, int image);
+extern "C" void nvg_wrap_delete_framebuffer(void *fb);
+extern "C" void nvg_delete_gl3(void *nvg);
+extern "C" void ins_shutdown_resources(void *nvg);
+extern "C" void gui_preview_gl_shutdown(void *nvg);
+FN(void *, libc_malloc, (unsigned long long n));
 FN(void *, libc_calloc, (unsigned long long n, unsigned long long size));
 FN(void, libc_free, (void *ptr));
 FN(int, find_glfw_entrypoint, (void **ctx, unsigned slot, const char *name, const unsigned char *data, int size));
+FN(int, nvg_create_font_mem_at_index, (void *nvg, const char *name, unsigned char *data, int n, int freeData, int fontIndex));
+FN(int, nvg_add_fallback_font_id, (void *nvg, int baseFont, int fallbackFont));
+
+static unsigned char *g_cjk_font_buf = nullptr;
+
+static void load_cjk_fallback_font(void *nvg, int font0, int font1) {
+    static const wchar_t *const kPaths[4] = {
+        L"C:\\Windows\\Fonts\\msyh.ttc",
+        L"C:\\Windows\\Fonts\\msyh.ttf",
+        L"C:\\Windows\\Fonts\\simhei.ttf",
+        L"C:\\Windows\\Fonts\\msyhbd.ttc"
+    };
+    for (int i = 0; i < 4; i++) {
+        WIN32_FIND_DATAW fd = {};
+        HANDLE hf = FindFirstFileW(kPaths[i], &fd);
+        if (hf == INVALID_HANDLE) continue;
+        FindClose(hf);
+        if (fd.size_hi != 0 || fd.size_lo < 4096u || fd.size_lo > (40u * 1024u * 1024u)) continue;
+
+        HANDLE f = CreateFileW(kPaths[i], GENERIC_READ, FILE_SHARE_READ | 2u, 0, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, 0);
+        if (f == INVALID_HANDLE) continue;
+        unsigned char *buf = (unsigned char *)libc_malloc(fd.size_lo);
+        if (!buf) { CloseHandle(f); continue; }
+        DWORD got = 0;
+        BOOL ok = ReadFile(f, buf, fd.size_lo, &got, 0);
+        CloseHandle(f);
+        if (!ok || got < 4096u) {
+            libc_free(buf);
+            continue;
+        }
+        int cid = nvg_create_font_mem_at_index(nvg, "CJKFallback", buf, (int)got, 0, 0);
+        if (cid >= 0) {
+            g_cjk_font_buf = buf;
+            nvg_add_fallback_font_id(nvg, font0, cid);
+            nvg_add_fallback_font_id(nvg, font1, cid);
+            starline_logf("GUI: loaded CJK fallback font #%d (%u bytes)", i, (unsigned)got);
+            return;
+        }
+        libc_free(buf);
+    }
+}
 // The click GUI's tab bar: 7 entries {int kind; int pad; const char *label} at state+0x2e0, rendered by draw_tab_bar
 // and indexed by the selected tab (state+0x350) in draw_gui_frame. The image leaves the array zeroed in .data and fills
 // it during start-up - without this the first GUI frame calls nvgText(NULL).
 struct GuiTab { int kind; int padding_04; const char *label; };
-static const char *const tab_label[7] = {"Combat", "Move", "Visual", "Block", "Utility", "Profiles", "Unload"};
+static const char *const tab_label[7] = {"combat", "move", "visual", "block", "utility", "config", "irc"};
 static void gui_tabs_init() {
     GuiTab *t = (GuiTab *)(gui_state_block + 0x2e0);
     for (int i = 0; i < 7; i++) {
@@ -61,28 +109,29 @@ static void gui_tabs_init() {
 }
 static int gui_init() {
     gui_tabs_init();
-    slinky_load_gl(slinky_gl_get_proc);
+    starline_load_gl(starline_gl_get_proc);
     GuiWindow *w = (GuiWindow *)libc_calloc(1, sizeof(GuiWindow));
     if (!w) return 1;                              // retryable allocation failure
     w->ig = nvgCreateGL3(NVG_ANTIALIAS | NVG_STENCIL_STROKES);
     w->scale = 1.0f;
     if (!w->ig) {
-        slinky_logf("GUI setup failed (no NanoVG context)");
+        starline_logf("GUI setup failed (no NanoVG context)");
         libc_free(w);
         return 1;                                  // retry next frame
     }
     if (find_glfw_entrypoint((void **)w, 0, "Inter Medium", hooks_embedded_truetype_inter_medium_inter, 694511) ||
         find_glfw_entrypoint((void **)w, 1, "Inter Bold", hooks_embedded_truetype_inter_medium_inter_second, 715203)) {
-        slinky_logf("GUI setup failed (font load)");
+        starline_logf("GUI setup failed (font load)");
         libc_free(w);                              // the NanoVG context has no safe delete entry point here
         return 2;                                  // permanent failure: do not leak a new context every frame
     }
+    load_cjk_fallback_font(w->ig, w->font[0], w->font[1]);
     // GUI icons: one 64x64 sheet of 20px tiles, used by draw_texture (profile load/save/folder/delete and
     // friends). The original start-up uploaded it and stored {image, 64, 64} at window+0x48/+0x4c/+0x50;
     // without it draw_texture used image 0 and every icon was a solid rectangle.
     int atlas = nvgCreateImageMem(w->ig, 0, (unsigned char *)hooks_64x64_gui_icon_atlas, 5129);
     if (atlas <= 0) {
-        slinky_logf("GUI icon atlas failed to load");
+        starline_logf("GUI icon atlas failed to load");
     } else {
         w->tex = atlas;
         w->tw = 64.0f;
@@ -96,7 +145,7 @@ static int gui_init() {
 // per-frame updateDisplay hook as well matters on vanilla 1.8.9: EntityRenderer.getMouseOver only runs once a
 // world is loaded, so initialising there alone left the client (and its GUI key) dormant on the main menu.
 // State: 0 = idle, 1 = in progress, 2 = done, 3 = permanently failed.
-extern "C" void slinky_gui_init_once() {
+extern "C" void starline_gui_init_once() {
     unsigned char state = __atomic_load_n(&hooks_one_time_initialisation_done, __ATOMIC_SEQ_CST);
     if (state == 2 || state == 3) return;
     unsigned char expected = 0;
@@ -106,15 +155,46 @@ extern "C" void slinky_gui_init_once() {
     __atomic_store_n(&hooks_one_time_initialisation_done, result == 0 ? 2 : (result == 1 ? 0 : 3), __ATOMIC_SEQ_CST);
 }
 
+// Complete OpenGL + NanoVG + font-buffer teardown (MUST run on Minecraft's GL render thread before DLL unload).
+extern "C" void starline_gui_shutdown(void) {
+    GuiWindow *w = frame_render_target;
+    frame_render_target = nullptr;
+    __atomic_store_n(&hooks_one_time_initialisation_done, 0, __ATOMIC_SEQ_CST);
+    if (w) {
+        if (w->ig) {
+            gui_preview_gl_shutdown(w->ig);
+            ins_shutdown_resources(w->ig);
+            if (w->tex > 0) {
+                nvg_delete_image(w->ig, w->tex);
+                w->tex = 0;
+            }
+        }
+        if (w->fb) {
+            nvg_wrap_delete_framebuffer(w->fb);
+            w->fb = nullptr;
+        }
+        if (w->ig) {
+            nvg_delete_gl3(w->ig);
+            w->ig = nullptr;
+        }
+        libc_free(w);
+    }
+    if (g_cjk_font_buf) {
+        libc_free(g_cjk_font_buf);
+        g_cjk_font_buf = nullptr;
+    }
+    starline_logf("GUI: shutdown complete (NVG + FBO + atlas + CJK font freed)");
+}
+
 // ---- native hook of EntityRenderer.getMouseOver(partialTicks) ----
 extern "C" void hook_get_mouse_over(JNIEnv *env, jclass, void *renderer, float partial_ticks) {
     if (java_natives_frame_client_shutting_down_natives_check) return;
     Jvm jvm = {java_natives_world_cached_jni_ids, env};
     call_get_mouse_over(&jvm, renderer, partial_ticks);   // vanilla ray trace first
 
-    slinky_gui_init_once();   // first frame on the client thread with the GL context current (also runs in the menu)
+    starline_gui_init_once();   // first frame on the client thread with the GL context current (also runs in the menu)
     void *minecraft = get_minecraft(&jvm);
-    Pair16 handler = init_slinkychannelhandler_class_constructor;
+    Pair16 handler = init_starlinechannelhandler_class_constructor;
     if (register_channel_class(&jvm, &handler)) {   // pipeline handler could not be installed: print and clear the Java exception
         (*env)->ExceptionDescribe(env);
         (*env)->ExceptionClear(env);
@@ -161,6 +241,6 @@ extern "C" void hook_get_mouse_over(JNIEnv *env, jclass, void *renderer, float p
 // called from it. This is Microsoft runtime code, not client logic (see vcruntime's dll_dllmain.cpp).
 
 // ---- empty_placeholder(gui state) ----
-// It prepares a message from a short string stored encrypted at rdata_140a7b (right behind "Unload Slinky?") and is
+// It prepares a message from a short string stored encrypted at rdata_140a7b (right behind "Unload Starline?") and is
 // only started through reset_key_state. The decrypted text and the effect are unknown, so this is a no-op placeholder.
 extern "C" void empty_placeholder(void *gui) { (void)gui; }

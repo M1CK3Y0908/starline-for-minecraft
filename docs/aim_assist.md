@@ -2,7 +2,7 @@
 
 Aim Assist is the reference example for the logic layer.  Its original
 implementation is in `src/logic/combat/aim_assist.cpp` (5,024 bytes, six
-functions), extracted byte-for-byte from `slinky2.decrypted.img`.
+functions), extracted byte-for-byte from `starline2.decrypted.img`.
 
 ## Functions
 

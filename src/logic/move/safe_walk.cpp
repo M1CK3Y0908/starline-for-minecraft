@@ -5,7 +5,7 @@
 //
 // Callback (descriptor slot +0x48):
 //   safe_walk_on_tick  every player tick
-#include "slinky/engine.h"
+#include "starline/engine.h"
 
 // ---- settings ----
 extern "C" float safe_walk_motion_multiplier_value;              // "motion_multiplier": speed while active (1 = normal)

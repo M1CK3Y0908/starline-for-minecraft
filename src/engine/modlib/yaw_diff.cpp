@@ -1,5 +1,5 @@
 // 0x4a000: yaw-difference test
-#include "slinky/engine.h"
+#include "starline/engine.h"
 struct Rot { float yaw, pitch; };
 typedef float v4f __attribute__((vector_size(16)));
 typedef int v4i __attribute__((vector_size(16)));

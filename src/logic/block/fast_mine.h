@@ -3,7 +3,7 @@
 // functions: gui fast_mine_gui, register fast_mine_register, status fast_mine_status
 // implementation: src/logic/block/fast_mine.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 S(str_2fx_in_fast_mine); // "%.2fx"
 S(str_main_in_fast_mine); // "Main"

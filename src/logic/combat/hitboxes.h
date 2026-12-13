@@ -3,7 +3,7 @@
 // functions: gui hitboxes_gui, register hitboxes_register, status hitboxes_status
 // implementation: src/logic/combat/hitboxes.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 S(str_main_in_hitboxes); // "Main"
 S(str_expand_in_hitboxes); // "expand"

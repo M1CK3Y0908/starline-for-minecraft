@@ -1,5 +1,5 @@
 // 0x31000: big-endian 128-bit compare
-#include "slinky/engine.h"
+#include "starline/engine.h"
 extern "C" int compare_u128(void *, unsigned long long *right, unsigned long long *b) {
     unsigned long long x = __builtin_bswap64(right[0]);
     asm("" : "+r"(x));

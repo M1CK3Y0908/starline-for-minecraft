@@ -3,7 +3,7 @@
 // functions: gui reach_gui, register reach_register, status reach_status
 // implementation: src/logic/combat/reach.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 S(str_main_in_reach); // "Main"
 S(str_advanced); // "Advanced"

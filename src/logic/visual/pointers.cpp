@@ -8,8 +8,8 @@
 // Callbacks:
 //   pointers_tick    every tick: collect the players
 //   pointers_render  every frame: draw the arrows
-#include "slinky/engine.h"
-#include "slinky/jids.h"
+#include "starline/engine.h"
+#include "starline/jids.h"
 
 struct Vec3 { double x, y, z; };
 struct Color3 { float r, g, b; };

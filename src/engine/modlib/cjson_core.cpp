@@ -1,6 +1,6 @@
 // 0x4d000: cJSON (upstream source, MIT) - core: delete, parse entry, print entry, accessors.
-#include "slinky/engine.h"
-#include "slinky/cjson.h"
+#include "starline/engine.h"
+#include "starline/cjson.h"
 
 extern "C" char cjson_core_buffer[];
 FN(void *, libc_register_onexit_function, (void *jvm, void *b));

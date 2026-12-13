@@ -1,6 +1,6 @@
 // 0x4e000: cJSON (upstream source) - object lookup, array/object building
-#include "slinky/engine.h"
-#include "slinky/cjson.h"
+#include "starline/engine.h"
+#include "starline/cjson.h"
 
 extern "C" cJSON *cjson_get_object_item(const cJSON *const object, const char *const string) {   // cJSON_GetObjectItemCaseSensitive
     cJSON *current_element = NULL;

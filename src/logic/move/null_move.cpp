@@ -6,7 +6,7 @@
 //
 // Callback (descriptor slot +0x148):
 //   null_move_on_tick  every client tick
-#include "slinky/engine.h"
+#include "starline/engine.h"
 
 // One value per key (forward, left, back, right): the tick the key was pressed, or 0 when not held.
 extern "C" int null_move_key_state_0;   // forward
@@ -49,7 +49,11 @@ static void handle_key(Ctx *ctx, int *state, void *key, void *opposite_key, int 
     }
 }
 
+extern "C" bool bridge_assist_owns_movement(void);
+
 extern "C" void null_move_on_tick(Hook *hook) {
+    if (bridge_assist_owns_movement())
+        return;
     Ctx *ctx = hook->ctx;
     if (!is_in_game(ctx->jvm, ctx->minecraft))
         return;

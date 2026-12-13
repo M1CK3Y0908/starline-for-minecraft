@@ -1,6 +1,6 @@
 // 0x48000: chest-GUI check (localized title compare) and randomized click delay
-#include "slinky/engine.h"
-#include "slinky/jids.h"
+#include "starline/engine.h"
+#include "starline/jids.h"
 struct Rot { float yaw, pitch; };
 FN(void *, get_current_screen, (void *jvm, void *object));
 FN(unsigned char, java_jni_is_instance_of_gui_chest, (void *jvm, void *candidate));

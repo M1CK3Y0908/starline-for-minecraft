@@ -1,6 +1,6 @@
 // 0x2b000: refill-stack tracking for the held block, accumulated rotation delta
-#include "slinky/engine.h"
-#include "slinky/jcall.h"
+#include "starline/engine.h"
+#include "starline/jcall.h"
 
 struct Rot { float yaw, pitch; };
 FN(void *, java_get_entity_player_inventory, (void *jvm, void *entity_player));

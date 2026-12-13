@@ -1,6 +1,6 @@
 // 0x4c000: Windows virtual-key -> key code, small CRT printf wrappers, string append
-#include "slinky/engine.h"
-#include "slinky/win32.h"
+#include "starline/engine.h"
+#include "starline/win32.h"
 #include <stdarg.h>
 
 extern "C" int windows_key_to_client_key(unsigned long long vk) {

@@ -1,6 +1,6 @@
 #!/bin/sh
-# Compile every module and verify it against the original slinky2 image.
-# Original image path: tools/paths.py (override with SLINKY_ORIG=...).
+# Compile every module and verify it against the original starline2 image.
+# Original image path: tools/paths.py (override with STARLINE_ORIG=...).
 set -e
 cd "$(dirname "$0")"
 python3 tools/verify.py

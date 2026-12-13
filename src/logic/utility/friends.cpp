@@ -9,8 +9,8 @@
 //   friends_on_tick              every tick: tag friends in the world (and update "last seen")
 //   friends_on_toggle            module switched off: untag everyone
 //   friends_on_shutdown          module unloaded: free the table
-#include "slinky/engine.h"
-#include "slinky/jids.h"
+#include "starline/engine.h"
+#include "starline/jids.h"
 
 // A table key: the UUID (two 64-bit halves) and when we last saw them.
 struct Key { unsigned long long hi, lo, seen, padding_18; };   // 0x20 bytes

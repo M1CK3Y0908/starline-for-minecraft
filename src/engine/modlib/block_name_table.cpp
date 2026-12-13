@@ -1,5 +1,5 @@
 // 0x41000: sorted name table (24-byte entries) helpers
-#include "slinky/engine.h"
+#include "starline/engine.h"
 struct Ent { void *name; long long q; int d; int key; };
 struct Vec { unsigned long long size, cap; Ent *data; };
 

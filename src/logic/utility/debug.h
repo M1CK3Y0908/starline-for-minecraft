@@ -3,7 +3,7 @@
 // functions: gui debug_gui, register debug_register
 // implementation: src/logic/utility/debug.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 S(str_main_in_debug); // "Main"
 S(str_clicks_in_debug); // "clicks"

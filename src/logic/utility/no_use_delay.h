@@ -3,7 +3,7 @@
 // functions: gui no_use_delay_gui, register no_use_delay_register
 // implementation: src/logic/utility/no_use_delay.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 S(str_main_in_no_use_delay); // "Main"
 S(str_allow_desync); // "allow_desync"

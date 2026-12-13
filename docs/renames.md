@@ -65,7 +65,7 @@ Renamed with a scope-aware AST pass (every edit is validated against the compile
 - duplicate `HCtx` structs use the same field names as `Ctx` (`jvm`, `module_manager`, `minecraft`, `key_state_table`, `target`, `in_game`, ...)
 - event structs: `f24` -> `verdict`, `p10` -> `packet`
 
-## GUI state block (`include/slinky/gui_state.h`)
+## GUI state block (`include/starline/gui_state.h`)
 
 All raw `gui + 0x...` / `gui[0x...]` accesses are now named members of `struct GuiState`
 (`toast_text`, `tabs`, `selected_tab`, `input_mode`, `edit_text`, `popup_kind`, `popup_rgb`, `popup_hsl`,
@@ -107,7 +107,7 @@ written `&gui->rows[n - 1]`; the compiler emits the same address computation wit
 
 - `nvg_names.cpp` failed to compile after the parameter pass (the parameter was renamed to `nvg` but the macro-free bodies
   still used `c`); fixed. The two NanoVG-dependent files were not part of my per-file compile checks, so the full CMake
-  cross-build is the reference check; it builds `slinky.dll` cleanly.
+  cross-build is the reference check; it builds `starline.dll` cleanly.
 - Key-binding accessors are named by the `GameSettings.keyBindings` index they read:
   `java_get_game_settings_attack_key` (0), `_use_item_key` (1), `_forward_key` (2), `_left_key` (3), `_back_key` (4),
   `_right_key` (5), `_sneak_key` (7), `_key_8_or_9`, `_key_17_or_8` (mapping-dependent).

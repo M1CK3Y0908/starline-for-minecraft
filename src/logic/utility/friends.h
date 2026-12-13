@@ -3,7 +3,7 @@
 // functions: gui friends_gui, register friends_register
 // implementation: src/logic/utility/friends.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 S(str_main_in_friends); // "Main"
 S(str_middle_click_add); // "middle_click_add"

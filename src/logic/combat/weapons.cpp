@@ -12,7 +12,7 @@
 //   weapons_is_item_allowed_by_class  sword / axe / custom list check for one item
 //   weapons_find_first_weapon_slot    first hotbar slot with a weapon, or -1
 //   weapons_on_shutdown               free the custom item list
-#include "slinky/engine.h"
+#include "starline/engine.h"
 
 // A per-slot checkbox setting (32 bytes each); the value is at +0x18.
 struct SlotSetting { char padding_00[0x18]; unsigned char on; char padding_19[7]; };

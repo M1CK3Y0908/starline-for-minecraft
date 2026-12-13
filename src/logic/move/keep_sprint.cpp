@@ -7,7 +7,7 @@
 //   keep_sprint_on_attack         just before an attack: roll "chance", save the motion
 //   keep_sprint_on_attack_post    just after the attack: restore the saved motion
 //   keep_sprint_on_player_update  next player tick: turn sprint back on
-#include "slinky/engine.h"
+#include "starline/engine.h"
 
 struct Vec3 { double x, y, z; };
 

@@ -3,7 +3,7 @@
 // functions: gui indicators_gui, register indicators_register
 // implementation: src/logic/visual/indicators.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 S(str_main_in_indicators); // "Main"
 S(str_warn_for); // "Warn for"

@@ -3,7 +3,7 @@
 // functions: gui timer_range_gui, register timer_range_register, status timer_range_status
 // implementation: src/logic/combat/timer_range.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 S(str_main_in_timer_range); // "Main"
 S(str_conditions_in_timer_range); // "Conditions"

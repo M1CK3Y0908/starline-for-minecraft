@@ -3,7 +3,7 @@
 // functions: gui velocity_gui, register velocity_register, status velocity_status
 // implementation: src/logic/combat/velocity.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 extern "C" float factor_100; // 100
 S(str_0f_in_velocity);                     // "%.0f%%"

@@ -8,7 +8,7 @@
 // Callbacks (descriptor slots +0x198 / +0x1a8):
 //   strafe_on_movement_input  every movement update: remember whether we were sprinting
 //   strafe_on_move_flying     every movement update: steer the motion
-#include "slinky/engine.h"
+#include "starline/engine.h"
 
 struct Vec3 { double x, y, z; };
 struct Rot { float yaw, pitch; };

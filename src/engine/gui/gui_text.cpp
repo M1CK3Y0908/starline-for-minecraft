@@ -1,15 +1,14 @@
-// GUI: text rendering helpers - labels, wrapped descriptions, numeric filters.
-#include "slinky/engine.h"
-#include "slinky/gui_state.h"
+// GUI: Insomnia-styled text widgets - section labels, square checkboxes, framed sliders, keybinds.
+#include "starline/engine.h"
+#include "starline/gui_state.h"
+#include "starline/insomnia_ui.h"
 
 FN(unsigned long long, libc_strlen, (const char *str));
 // file-name text filter: printable, no slashes, max 15 chars
 extern "C" void file_name_text_filter(char *buf, char character) {
     unsigned long long n = libc_strlen(buf);
     unsigned char lng = n >= 0xf;
-
     unsigned char np = (unsigned char)(character - 0x20) >= 0x5f;
-
     if (np | lng) return;
     if (character == 0x2f || character == 0x5c) return;
     buf[n] = character;
@@ -22,16 +21,22 @@ FN(V4, nvg_rgba_f, (float r, float g, float b, float a));
 FN(void, nvg_FillColor, (void *nvg, V4 *c));
 FN(void, nvg_FontSize, (void *nvg, float f));
 FN(float, draw_text, (void *window, R16c r, int a, int b, void *x));
-extern "C" const float row_height_19, gui_section_label_top_margin, gui_section_label_grey_level, font_size_15_in_gui_text_a;
+
+// Insomnia section header: subtle title + thin 1px separator line
 extern "C" float draw_section_label(const void *src, void **window, void *other_object) {
     void *nvg = window[0];
-    R16c r = add_cell(src, row_height_19);
-    r.y += gui_section_label_top_margin;
-    float g = gui_section_label_grey_level;
-    V4 c = nvg_rgba_f(g, g, g, 1.0f);
-    nvg_FillColor(nvg, &c);
-    nvg_FontSize(nvg, font_size_15_in_gui_text_a);
-    return draw_text(window, r, 0, 0, other_object);
+    R16c r = add_cell(src, 18.0f);
+    InsCol c = ins_pal::text_group();
+    nvg_FillColor(nvg, (V4 *)&c);
+    nvg_FontSize(nvg, 12.0f);
+    R16c tr = {r.x, r.y + 1.0f, r.w, 13.0f};
+    float end_x = draw_text(window, tr, 0, 1, other_object);
+    if (ins_accent_is_gradient()) {
+        ins_accent_fill_rect(nvg, r.x, r.y + 16.0f, r.w, 1.0f, 0.0f, 0.95f, 0.60f);
+    } else {
+        ins_fill_rect(nvg, r.x, r.y + 16.0f, r.w, 1.0f, ins_pal::group_light(), 0.0f);
+    }
+    return end_x;
 }
 
 FN(void *, libc_malloc, (unsigned long long n));
@@ -40,9 +45,9 @@ FN(void *, libc_memcpy, (void *dest, const void *src, unsigned long long n));
 FN(void, confirmation_popup_formatted_message, (void *gui, void *object, void *other_object, const char *fmt, ...));
 FN(void, run_confirmed_profile_action, (void *p));
 extern "C" const int format_string_offsets[];
-extern "C" const char str_default[];   // "Default"
+extern "C" const char str_default[];
 struct Confirm { GuiState *gui; void *module_manager; void *profile_list; char *name; int kind; };
-// ask "Are you sure?" before running action `kind` on profile `name`
+
 extern "C" void ask_sure_before_running_action(GuiState *gui, void *module_manager, void *profile_list, const char *name, int kind) {
     Confirm *c = (Confirm *)libc_malloc(0x28);
     if (!c) return;
@@ -67,7 +72,7 @@ FN(int, open_profiles_folder, ());
 FN(int, delete_profile_file, (const char *name));
 FN(void, dispatch_event, (void *mgr, void *object));
 struct ProfEvent { int type; int padding_04; union { int code; const char *name; }; int kind; char rest[0x2c]; };
-// run the confirmed profile action (0 load, 1 save, 2 open folder, 3 delete) and report it
+
 extern "C" void run_confirmed_profile_action(void *cv) {
     Confirm *c = (Confirm *)cv;
     int error_code;
@@ -99,258 +104,194 @@ done:
     libc_free(c);
 }
 
-// ---- animated toggle switch; returns true when clicked ----
+// ---- Insomnia 14x14 square checkbox toggle; returns true when clicked ----
 struct Anim { float pos; int padding_04; double last; };
 struct WT2 { void *ig; double t; };
-FN(float, ease_curve, (float t));   // smoothstep
-FN(float, lerp_unclamped_float, (float a, float b, float t));
 FN(bool, mouse_over_rect_r, (GuiState *gui, const R16c *r));
 FN(unsigned char, clicked_inside_r_frame, (GuiState *gui, R16c r));
-FN(V4, nvg_lerp_rgba, (V4 a, V4 b, float t));
-FN(void, draw_rect_rounded, (WT2 *window, const R16c *r, float round));
-FN(R16c, inset_rect, (R16c r, float d));
-FN(void, nvg_BeginPath, (void *nvg));
-FN(void, nvg_Circle, (void *nvg, float x, float y, float rad));
-FN(void, nvg_Fill, (void *nvg));
-extern "C" const double tenth_in_gui_text, divisor_neg_0_1_in_gui_text;
-extern "C" const float threshold_1_in_gui_text_b, gui_toggle_idle_grey_level, gui_toggle_hover_grey_level, corner_radius_10_in_gui_text, inset_6_in_gui_text_a, gui_text_background_grey_level, factor_0_5_in_gui_text_a;
+
 extern "C" bool draw_animated_description(GuiState *gui, WT2 *window, R16c *r, Anim *an, unsigned char *val) {
-    double t = window->t;
-    double dt = (double)(float)(t - an->last);
-    unsigned char v = *val;
-    float p;
-    if (dt > tenth_in_gui_text) {
-        p = (float)v;
-        an->pos = p;
-    } else {
-        p = an->pos;
-        if (v) {
-            if (threshold_1_in_gui_text_b > p) {
-                p = (float)(dt / tenth_in_gui_text + (double)p);
-                p = p < threshold_1_in_gui_text_b ? p : threshold_1_in_gui_text_b;
-                an->pos = p;
-            }
-        } else if (p > 0.0f) {
-            p = (float)(dt / divisor_neg_0_1_in_gui_text + (double)p);
-            p = p > 0.0f ? p : 0.0f;
-            an->pos = p;
-        }
-    }
-    an->last = t;
     void *nvg = window->ig;
-    float e = ease_curve(p);
-    float k = mouse_over_rect_r(gui, r) ? gui_toggle_hover_grey_level : gui_toggle_idle_grey_level;
-    V4 col = nvg_rgba_f(k, k, k, 1.0f);
-    V4 track = nvg_lerp_rgba(col, *(V4 *)&gui->accent_color, e);
-    nvg_FillColor(nvg, &track);
-    draw_rect_rounded(window, r, corner_radius_10_in_gui_text);
+    bool hov = mouse_over_rect_r(gui, r);
     bool clicked = clicked_inside_r_frame(gui, *r);
     if (clicked) *val ^= 1;
-    *r = inset_rect(*r, inset_6_in_gui_text_a);
-    float h = r->h;
-    float kk = gui_text_background_grey_level;
-    V4 knob = nvg_rgba_f(kk, kk, kk, 1.0f);
-    nvg_FillColor(nvg, &knob);
-    nvg_BeginPath(nvg);
-    float rad = (float)(int)h;
-    float off = rad * factor_0_5_in_gui_text_a;
-    float x = lerp_unclamped_float(off + r->x, r->x + r->w - off, e);
-    nvg_Circle(nvg, x, off + r->y, rad);
-    nvg_Fill(nvg);
+    float target = *val ? 1.0f : 0.0f;
+    float anim_pos = target;
+    if (an) {
+        float dt = (float)(window->t - an->last);
+        if (dt < 0.0f || dt > 0.25f) an->pos = target;
+        else an->pos = ins_ease_dt(ins_clampf(an->pos, 0.0f, 1.0f), target, dt, 18.0f);
+        an->last = window->t;
+        anim_pos = an->pos;
+    }
+    float bx = r->x;
+    float by = r->y + ins_floorf((r->h - 14.0f) * 0.5f);
+    ins_checkbox_box_anim(nvg, bx, by, anim_pos, hov, ins_accent(gui));
     return clicked;
 }
 
-// ---- module header row: [+]/[-] expander box and name; returns the right edge of the clickable area ----
+// ---- legacy module header helper (retained for ABI completeness, Insomnia styled) ----
 FN(R16c, make_rect, (float x, float y, float w, float h));
-FN(float, nvg_text_bounds, (void *nvg, float x, float y, const char *text, const char *end, const float *bounds));   // nvgTextBounds
-FN(void, nvg_StrokeColor, (void *nvg, V4 *c));
-FN(void, nvg_MoveTo, (void *nvg, float x, float y));
-FN(void, nvg_LineTo, (void *nvg, float x, float y));
-FN(void, nvg_StrokeWidth, (void *nvg, float w));
-FN(void, nvg_Stroke, (void *nvg));
-extern "C" const float gui_text_gap, gui_text_idle_grey_level, gui_text_hover_grey_level, corner_radius_5_in_gui_text, inset_6_in_gui_text, gui_toggle_text_grey_level, one_in_gui_text,
-    half_in_gui_text, stroke_width_2;
+FN(float, nvg_text_bounds, (void *nvg, float x, float y, const char *text, const char *end, const float *bounds));
 struct ModHdr { char padding_00[0x40]; unsigned char expanded; char padding_41[0x1b7]; void *settings; };
 extern "C" float draw_module_header(GuiState *gui, WT2 *window, ModHdr *m, const R16c *r, float fsz, const V4 *col, const V4 *hcol,
-                          const char *text) {
+                                    const char *text) {
     void *nvg = window->ig;
-    if (!m->settings) {
-        nvg_FontSize(nvg, fsz);
-        V4 c = *col;
-        nvg_FillColor(nvg, &c);
-        return draw_text(window, *r, 0, 0, (void *)text);
-    }
-    R16c box = make_rect(r->x, r->y, r->h, r->h);
-    float gap = gui_text_gap;
-    float tx = box.x + box.w + gap;
-    float tw = nvg_text_bounds(nvg, tx, r->y, text, 0, (const float *)0);
-    R16c lbl = make_rect(tx, r->y, tw, r->h);
-    R16c hit = make_rect(r->x, r->y, box.w + lbl.w + gap, r->h);
-    if (clicked_inside_r_frame(gui, hit)) m->expanded ^= 1;
-    bool hov = mouse_over_rect_r(gui, &hit);
     nvg_FontSize(nvg, fsz);
+    bool hov = mouse_over_rect_r(gui, r);
     V4 c = *(hov ? hcol : col);
     nvg_FillColor(nvg, &c);
-    draw_text(window, lbl, 0, 0, (void *)text);
-    float k = hov ? gui_text_hover_grey_level : gui_text_idle_grey_level;
-    V4 bc = nvg_rgba_f(k, k, k, 1.0f);
-    nvg_FillColor(nvg, &bc);
-    draw_rect_rounded(window, &box, corner_radius_5_in_gui_text);
-    R16c in = inset_rect(box, inset_6_in_gui_text);
-    float k2 = hov ? one_in_gui_text : gui_toggle_text_grey_level;
-    V4 sc = nvg_rgba_f(k2, k2, k2, 1.0f);
-    nvg_StrokeColor(nvg, &sc);
-    nvg_BeginPath(nvg);
-    float half = half_in_gui_text;
-    nvg_MoveTo(nvg, in.x, in.h * half + in.y);
-    nvg_LineTo(nvg, in.x + in.w, in.h * half + in.y);
-    if (!m->expanded) {
-        nvg_MoveTo(nvg, in.w * half + in.x, in.y);
-        nvg_LineTo(nvg, half * in.w + in.x, in.y + in.h);
-    }
-    nvg_StrokeWidth(nvg, stroke_width_2);
-    nvg_Stroke(nvg);
-    return hit.x + hit.w;
+    if (m->settings && clicked_inside_r_frame(gui, *r)) m->expanded ^= 1;
+    return draw_text(window, *r, 0, 0, (void *)text);
 }
 
-// ---- key-bind button ("PRESS A KEY..." while capturing) and optional "HOLD" toggle ----
+// ---- Insomnia key-bind button ("..." while capturing, "None" when unbound) + optional "hold" toggle ----
 FN(void, set_draw_color, (void *window, unsigned col));
 FN(bool, drag_owner_is, (GuiState *gui, void *object));
 FN(void, begin_drag, (GuiState *gui, void *object, void *other_object));
-FN(float, libc_ceilf, (float x));   // ceilf
+FN(float, libc_ceilf, (float x));
 FN(const char *, mouse_button_name, (int key));
-FN(V4, nvg_trans_rgba_f, (V4 c, float k));
-extern "C" float text_width_cache[];
-extern "C" const char str_press_a_key[], str_hold_in_gui_text[];   // "PRESS A KEY...", "HOLD"
-extern "C" const float rect_extent_12_in_gui_text, colour_alpha_0_15, colour_level_0_6_in_gui_text, corner_radius_5_in_gui_text_a, colour_level_1_in_gui_text_a, colour_level_0_866667_in_gui_text_a;
-static inline __attribute__((always_inline)) V4 grey(float k) { return nvg_rgba_f(k, k, k, 1.0f); }
+
 extern "C" void draw_module_description(GuiState *gui, WT2 *window, void *cbArg, void *target, int key, unsigned char *hold, const R16c *r) {
     void *nvg = window->ig;
-    nvg_FontSize(nvg, rect_extent_12_in_gui_text);
-    set_draw_color(window, 1);
+    InsCol accent = ins_accent_at(gui, r->x + r->w * 0.5f, r->y + r->h * 0.5f);
+    nvg_FontSize(nvg, 11.5f);
+    set_draw_color(window, 0);
+
     bool capturing = drag_owner_is(gui, target);
-    float tw;
-    if (capturing) {
-        tw = libc_ceilf(nvg_text_bounds(nvg, 0.0f, 0.0f, str_press_a_key, 0, (const float *)0));
-    } else {
-        tw = text_width_cache[(unsigned)key];
-        if (tw == 0.0f) {
-            tw = libc_ceilf(nvg_text_bounds(nvg, 0.0f, 0.0f, mouse_button_name(key), 0, (const float *)0));
-            text_width_cache[(unsigned)key] = tw;
+    const char *kb_text = capturing ? "..." : (key ? mouse_button_name(key) : "None");
+    float kb_tw = libc_ceilf(nvg_text_bounds(nvg, 0.0f, 0.0f, kb_text, 0, 0));
+    float kb_w = ins_maxf(38.0f, kb_tw + 12.0f);
+
+    float hold_w = 0.0f;
+    if (key && hold) hold_w = 36.0f;
+    float right_edge = r->x + r->w;
+
+    // Optional right-most "hold" button when a key is bound
+    if (key && hold) {
+        R16c hb = {right_edge - hold_w, r->y + 1.0f, hold_w, r->h - 2.0f};
+        bool hhov = mouse_over_rect_r(gui, &hb);
+        ins_frame(nvg, hb.x, hb.y, hb.w, hb.h, hhov);
+        if (*hold) {
+            ins_accent_fill_rect(nvg, hb.x + 1.0f, hb.y + hb.h - 2.0f, hb.w - 2.0f, 1.0f, 0.0f, 1.0f, 1.0f);
         }
+        InsCol htc = *hold ? accent : (hhov ? ins_pal::text_active() : ins_pal::text_dim());
+        nvg_FillColor(nvg, (V4 *)&htc);
+        draw_text(window, hb, 1, 0, (void *)"hold");
+        if (clicked_inside_r_frame(gui, hb)) *hold ^= 1;
+        right_edge = hb.x - 4.0f;
+    } else if (!key && hold) {
+        *hold = 0;
     }
-    R16c btn = make_rect(r->x, r->y, tw + rect_extent_12_in_gui_text, r->h);
-    V4 bg = key ? nvg_trans_rgba_f(*(V4 *)&gui->accent_color, colour_alpha_0_15) : nvg_trans_rgba_f(grey(colour_level_0_6_in_gui_text), colour_alpha_0_15);
-    nvg_FillColor(nvg, &bg);
-    draw_rect_rounded(window, &btn, corner_radius_5_in_gui_text_a);
-    V4 tc;
-    if (mouse_over_rect_r(gui, &btn)) tc = grey(colour_level_1_in_gui_text_a);
-    else if (key) tc = *(V4 *)&gui->accent_color;
-    else tc = grey(colour_level_0_6_in_gui_text);
-    nvg_FillColor(nvg, &tc);
-    draw_text(window, btn, 1, 1, (void *)(capturing ? str_press_a_key : mouse_button_name(key)));
+
+    R16c btn = {right_edge - kb_w, r->y + 1.0f, kb_w, r->h - 2.0f};
+    bool bhov = mouse_over_rect_r(gui, &btn);
+    ins_frame(nvg, btn.x, btn.y, btn.w, btn.h, bhov);
+    InsCol btc = capturing ? accent : (bhov ? ins_pal::text_active() : (key ? accent : ins_pal::text_dim()));
+    nvg_FillColor(nvg, (V4 *)&btc);
+    draw_text(window, btn, 1, 0, (void *)kb_text);
     if (clicked_inside_r_frame(gui, btn)) begin_drag(gui, cbArg, target);
-    if (!key) {
-        if (hold) *hold = 0;
-        return;
-    }
-    if (!hold) return;
-    float hw = libc_ceilf(nvg_text_bounds(nvg, 0.0f, 0.0f, str_hold_in_gui_text, 0, (const float *)0));
-    R16c hb = make_rect(btn.x + btn.w + corner_radius_5_in_gui_text_a, btn.y, hw + rect_extent_12_in_gui_text, btn.h);
-    V4 hc;
-    if (*hold) {
-        hc = nvg_trans_rgba_f(grey(colour_level_0_866667_in_gui_text_a), colour_alpha_0_15);
-    } else {
-        if (!mouse_over_rect_r(gui, r)) return;
-        hc = *hold == 1 ? nvg_trans_rgba_f(grey(colour_level_0_866667_in_gui_text_a), colour_alpha_0_15) : nvg_trans_rgba_f(grey(colour_level_0_6_in_gui_text), colour_alpha_0_15);
-    }
-    nvg_FillColor(nvg, &hc);
-    draw_rect_rounded(window, &hb, corner_radius_5_in_gui_text_a);
-    V4 ht = mouse_over_rect_r(gui, &hb) ? grey(colour_level_0_866667_in_gui_text_a) : grey(colour_level_0_6_in_gui_text);
-    nvg_FillColor(nvg, &ht);
-    draw_text(window, hb, 1, 1, (void *)str_hold_in_gui_text);
-    if (clicked_inside_r_frame(gui, hb)) *hold ^= 1;
-}
-// labelled toggle row: label text, then the switch right of it
-extern "C" const float row_height_20_in_gui_text, gui_label_text_grey_level, font_size_15_in_gui_text, rect_extent_neg_40_in_gui_text, rect_extent_40_in_gui_text;
-FN(R16c, make_rect, (float x, float y, float w, float h));
-FN(bool, draw_animated_description_local, (GuiState *gui, WT2 *window, R16c r, Anim *an, unsigned char *val)) __asm__("draw_animated_description");
-extern "C" bool draw_toggle_row(GuiState *gui, WT2 *window, const char *label, Anim *an, unsigned char *val) {
-    void *nvg = window->ig;
-    R16c r = add_cell(gui, row_height_20_in_gui_text);
-    float k = gui_label_text_grey_level;
-    V4 c = nvg_rgba_f(k, k, k, 1.0f);
-    nvg_FillColor(nvg, &c);
-    nvg_FontSize(nvg, font_size_15_in_gui_text);
-    draw_text(window, r, 0, 0, (void *)label);
-    return draw_animated_description_local(gui, window, make_rect(r.x + r.w + rect_extent_neg_40_in_gui_text, r.y, rect_extent_40_in_gui_text, r.h), an, val);
 }
 
-// ---- float slider: label, track, animated fill + knob, drag/typing via draw_slider_track, value tooltip ----
+// ---- Insomnia Checkbox row: 14x14 square checkbox on LEFT + label on RIGHT (bold white when ON) ----
+extern "C" bool draw_toggle_row(GuiState *gui, WT2 *window, const char *label, Anim *an, unsigned char *val) {
+    void *nvg = window->ig;
+    R16c r = add_cell(gui, 18.0f);
+    bool hov = mouse_over_rect_r(gui, &r);
+    bool clicked = clicked_inside_r_frame(gui, r);
+    if (clicked) *val ^= 1;
+    bool on = (*val != 0);
+    float target = on ? 1.0f : 0.0f;
+    float anim_pos = target;
+    if (an) {
+        float dt = (float)(window->t - an->last);
+        if (dt < 0.0f || dt > 0.25f) an->pos = target;
+        else an->pos = ins_ease_dt(ins_clampf(an->pos, 0.0f, 1.0f), target, dt, 18.0f);
+        an->last = window->t;
+        anim_pos = an->pos;
+    }
+
+    float by = r.y + ins_floorf((r.h - 14.0f) * 0.5f);
+    ins_checkbox_box_anim(nvg, r.x, by, anim_pos, hov, ins_accent(gui));
+
+    nvg_FontSize(nvg, 13.0f);
+    InsCol tc = on ? ins_pal::text_active() : (hov ? ins_col(226, 226, 232, 255) : ins_pal::text());
+    nvg_FillColor(nvg, (V4 *)&tc);
+    R16c lr = {r.x + 21.0f, r.y, ins_maxf(10.0f, r.w - 21.0f), r.h};
+    draw_text(window, lr, 0, on ? 1 : 0, (void *)label);
+    return clicked;
+}
+
+// ---- Insomnia float slider: label above, dark bordered bar with gradient fill + centered value text ----
 struct SAnim { unsigned char active; char padding_01[3]; float pos; double last; };
-FN(unsigned char, draw_slider_track, (GuiState *gui, R16c track, R16c hit, float lo, float hi, float step, float scale, SAnim *an,
-                          float *val));
-FN(float, limit_rotation_delta, (float lo, float hi, float x));   // clamp
+FN(unsigned char, draw_slider_track, (GuiState *gui, R16c track, R16c hit, float lo, float hi, float step, float scale, SAnim *an, float *val));
+FN(float, limit_rotation_delta, (float lo, float hi, float x));
 FN(float, lerp_clamped_float, (float a, float b, float t));
 FN(bool, dragged_item_is, (GuiState *gui, void *item));
-FN(int, libc_snprintf, (char *buf, unsigned long long n, const char *fmt, ...));   // snprintf
-extern "C" const float row_height_20_in_gui_text_a, colour_level_0_866667_in_gui_text_c, font_size_15_in_gui_text_b, offset_10_in_gui_text_a, offset_neg_2_in_gui_text, gui_description_idle_grey_level,
-    gui_slider_hover_grey_level, two_in_gui_text, clamp_bound_1_in_gui_text_c, gui_slider_knob_radius;
-extern "C" const double factor_0_5_in_gui_text, offset_neg_2, divisor_0_1_in_gui_text_a;
-extern "C" const char fmt_float_2dp[];   // "%0.2f"
+FN(int, libc_snprintf, (char *buf, unsigned long long n, const char *fmt, ...));
+extern "C" const char fmt_float_2dp[];
 extern "C" char value_label_buffer[];
+
 extern "C" unsigned char draw_slider_row(GuiState *gui, WT2 *window, const char *label, const char *fmt, SAnim *active, float lo, float hi,
-                                  float step, float scale, float *val) {
+                                         float step, float scale, float *val) {
     void *nvg = window->ig;
-    R16c r = add_cell(gui, row_height_20_in_gui_text_a);
-    V4 tc = nvg_rgba_f(colour_level_0_866667_in_gui_text_c, colour_level_0_866667_in_gui_text_c, colour_level_0_866667_in_gui_text_c, 1.0f);
-    nvg_FillColor(nvg, &tc);
-    nvg_FontSize(nvg, font_size_15_in_gui_text_b);
-    draw_text(window, r, 0, 0, (void *)label);
-    float y = r.y + offset_10_in_gui_text_a + offset_neg_2_in_gui_text;
-    double half = (double)r.w * factor_0_5_in_gui_text;
-    float x0 = (float)((double)r.x + half);
-    float tw = (float)(half + offset_neg_2);
-    R16c track = make_rect(x0, y, tw, 4.0f);
-    R16c hr = r;
-    float k = mouse_over_rect_r(gui, &hr) ? gui_slider_hover_grey_level : gui_description_idle_grey_level;
-    V4 kc = nvg_rgba_f(k, k, k, 1.0f);
-    nvg_FillColor(nvg, &kc);
-    float rnd = two_in_gui_text;
-    R16c tr = track;
-    draw_rect_rounded(window, &tr, rnd);
-    float t = limit_rotation_delta(0.0f, clamp_bound_1_in_gui_text_c, (*val - lo) / (hi - lo));
-    float pos = lerp_clamped_float(active->pos, t, (float)((double)(float)(window->t - active->last) / divisor_0_1_in_gui_text_a));
+    R16c r = add_cell(gui, 28.0f);
+
+    // Label line on top
+    nvg_FontSize(nvg, 12.5f);
+    InsCol lc = ins_pal::text();
+    nvg_FillColor(nvg, (V4 *)&lc);
+    R16c lr = {r.x, r.y, r.w, 14.0f};
+    draw_text(window, lr, 0, 0, (void *)label);
+
+    // Framed slider bar below (matches Insomnia fps limit bar)
+    R16c track = {r.x, r.y + 16.0f, r.w, 10.0f};
+    R16c hit = {r.x, r.y + 13.0f, r.w, 16.0f};
+    bool hov = mouse_over_rect_r(gui, &hit) || (active->active != 0);
+
+    float span = hi - lo;
+    float t = (span > 1e-6f || span < -1e-6f) ? limit_rotation_delta(0.0f, 1.0f, (*val - lo) / span) : 0.0f;
+    float dt = (float)(window->t - active->last);
+    if (dt < 0.0f || dt > 0.2f) dt = 0.016f;
+    float pos = lerp_clamped_float(active->pos, t, dt / 0.06f);
     active->pos = pos;
     active->last = window->t;
-    float fx = lerp_unclamped_float(x0, tw + x0, pos);
-    R16c fill = make_rect(x0, y, fx - x0, 4.0f);
-    V4 acc = *(V4 *)&gui->accent_color;
-    nvg_FillColor(nvg, &acc);
-    draw_rect_rounded(window, &fill, rnd);
-    nvg_BeginPath(nvg);
-    nvg_Circle(nvg, fx, rnd + y, gui_slider_knob_radius);
-    nvg_Fill(nvg);
-    unsigned char res = draw_slider_track(gui, track, r, lo, hi, step, scale, active, val);
-    if (!active->active) {
-        R16c h2 = r;
-        if (!mouse_over_rect_r(gui, &h2) || gui->click_capture) return res;
+
+    // 1px black border + dark gradient empty track
+    ins_fill_rect(nvg, track.x, track.y, track.w, track.h, ins_pal::frame_border(), 1.0f);
+    ins_vgrad(nvg, track.x + 1.0f, track.y + 1.0f, track.w - 2.0f, track.h - 2.0f,
+              hov ? ins_col(28, 28, 30, 255) : ins_col(24, 24, 24, 255),
+              hov ? ins_col(18, 18, 20, 255) : ins_col(16, 16, 16, 255), 0.0f);
+
+    // Filled gradient bar
+    float fill_w = ins_floorf((track.w - 2.0f) * pos);
+    if (fill_w > 0.0f) {
+        ins_accent_slider_bar(nvg, track.x + 1.0f, track.y + 1.0f, fill_w, track.h - 2.0f, hov);
     }
+
+    unsigned char res = draw_slider_track(gui, track, hit, lo, hi, step, scale, active, val);
+
+    // Value string centered directly on the slider bar (and edit text when Ctrl+click typing)
     const char *text;
-    if (dragged_item_is(gui, val)) {
-        text = gui->edit_text;
+    bool typing = dragged_item_is(gui, val);
+    if (typing) {
+        libc_snprintf(value_label_buffer, 0x40, "%s_", gui->edit_text);
+        text = value_label_buffer;
     } else {
         float v = *val;
         float shown = scale != 0.0f ? scale * v : v;
-        text = value_label_buffer;
         libc_snprintf(value_label_buffer, 0x40, fmt ? fmt : fmt_float_2dp, (double)shown);
+        text = value_label_buffer;
     }
-    gui->toast_visible = 1;
-    unsigned long long tn = libc_strlen(text);
-    if (tn > 0x65) tn = 0x65;
-    libc_memcpy(gui->toast_text, text, tn);
-    gui->toast_text[tn] = 0;
-    gui->toast_x = (float)(int)fx;
-    gui->toast_y = (float)(int)y;
+
+    nvg_FontSize(nvg, 11.5f);
+    R16c tr = {track.x, track.y - 2.0f, track.w, track.h + 3.0f};
+    // Subtle 1px drop shadow so value stays razor-sharp over both dark track and lavender fill
+    InsCol sh = ins_col(0, 0, 0, 220);
+    nvg_FillColor(nvg, (V4 *)&sh);
+    draw_text(window, R16c{tr.x + 1.0f, tr.y + 1.0f, tr.w, tr.h}, 1, 0, (void *)text);
+    InsCol vc = (typing || hov) ? ins_pal::text_active() : ins_pal::text();
+    nvg_FillColor(nvg, (V4 *)&vc);
+    draw_text(window, tr, 1, 0, (void *)text);
     return res;
 }

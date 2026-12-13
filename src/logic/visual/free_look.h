@@ -3,7 +3,7 @@
 // functions: gui free_look_gui, register free_look_register
 // implementation: src/logic/visual/free_look.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 S(str_main_in_free_look); // "Main"
 S(str_target_perspective); // "target_perspective"

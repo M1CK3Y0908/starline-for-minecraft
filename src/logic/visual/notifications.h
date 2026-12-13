@@ -3,7 +3,7 @@
 // functions: gui notifications_gui, register notifications_register
 // implementation: src/logic/visual/notifications.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 S(str_hide_if); // "Hide if"
 S(str_visible_mod_categories); // "Visible mod categories"
@@ -25,7 +25,27 @@ D(notifications_show_visual_setting); // setting bool "show_visual"
 D(notifications_show_utility_setting); // setting bool "show_utility"
 D(notifications_hide_ingame_setting); // setting bool "hide_ingame"
 
+#ifndef SLIDER_SETTING_DEFINED_NOTIF
+#define SLIDER_SETTING_DEFINED_NOTIF
+struct NotifSliderSetting {
+    char padding_00[0x10];
+    const char *label;
+    const char *format;
+    float step;
+    float scale;
+    float min;
+    float max;
+    float value;
+    float saved;
+    char padding_38[8];
+};
+#endif
+
+extern "C" NotifSliderSetting notifications_duration_setting;
+
 extern "C" void notifications_gui(void *gui, void *window) {
+    W_label(gui, window, "General");
+    W_slider(window, gui, &notifications_duration_setting);
     W_label(gui, window, str_hide_if);
     W_bool(window, gui, notifications_hide_ingame_setting);
     W_bool(window, gui, notifications_hide_hold_notifs_setting);
@@ -39,6 +59,7 @@ extern "C" void notifications_gui(void *gui, void *window) {
 }
 
 extern "C" void notifications_register(void *module) {
+    R_num(module, "duration", &notifications_duration_setting);
     R_bool(module, str_hide_ingame, notifications_hide_ingame_setting);
     R_bool(module, str_hide_hold_notifs, notifications_hide_hold_notifs_setting);
     R_bool(module, str_hide_bind_only, notifications_hide_bind_only_setting);

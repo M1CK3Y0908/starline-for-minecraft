@@ -79,7 +79,7 @@ int libc_snprintf(char *buf, size_t n, const char *fmt, ...) {          // snpri
     va_end(ap);
     return r;
 }
-// the module code reaches snprintf through this name (include/slinky/api.h)
+// the module code reaches snprintf through this name (include/starline/api.h)
 int log_fmt(char *buf, size_t n, const char *fmt, ...) {
     va_list ap;
     va_start(ap, fmt);

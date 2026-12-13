@@ -3,7 +3,7 @@
 // functions: gui refill_gui, register refill_register
 // implementation: src/logic/utility/refill.cpp
 #pragma once
-#include "slinky/api.h"
+#include "starline/api.h"
 
 S(str_items_in_refill); // "Items"
 S(str_clicks); // "Clicks"

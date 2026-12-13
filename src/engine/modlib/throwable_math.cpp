@@ -1,5 +1,5 @@
 // 0x45000: throwable start position and velocity (vanilla EntityThrowable maths)
-#include "slinky/engine.h"
+#include "starline/engine.h"
 struct Vec3 { double x, y, z; };
 struct Rot { float yaw, pitch; };
 FN(float, libc_sinf, (float x));   // sinf
