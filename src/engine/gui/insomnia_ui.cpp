@@ -464,16 +464,17 @@ extern "C" void ins_frame(void *nvg, float x, float y, float w, float h, bool ho
               hovered ? ins_pal::frame_bot_hov() : ins_pal::frame_bottom(), 0.0f);
 }
 
-// Insomnia GroupBox: 3-ring rounded border, centered header title, 1px separator (gradient-aware).
+// Flat card: 1px hairline border, dim left-aligned section title, hairline separator.
 extern "C" void ins_groupbox_frame(void *window, const char *title, float x, float y, float w, float h) {
     void *nvg = ((GWinLite *)window)->ig;
-    ins_ring(nvg, x, y, w, h, 6.0f, ins_pal::group_dark(), ins_pal::group_light(), ins_pal::window_bg());
-    ins_accent_line(nvg, x + 2.0f, y + 24.0f, w - 4.0f, 1.0f, 0.92f);
-    nvg_FontSize(nvg, 13.0f);
-    InsCol tc = ins_pal::text_group();
+    ins_fill_rect(nvg, x, y, w, h, ins_pal::group_dark(), 3.0f);
+    ins_stroke_rect(nvg, x, y, w, h, ins_pal::group_light(), 1.0f, 3.0f);
+    ins_fill_rect(nvg, x + 1.0f, y + 25.0f, w - 2.0f, 1.0f, ins_col(28, 28, 34, 255), 0.0f);
+    nvg_FontSize(nvg, 11.5f);
+    InsCol tc = ins_pal::text_dim();
     nvg_FillColor(nvg, &tc);
-    InsRect tr = {x + 4.0f, y + 1.0f, w - 8.0f, 22.0f};
-    draw_text(window, tr, 1, 0, title ? title : "");
+    InsRect tr = {x + 10.0f, y, w - 20.0f, 26.0f};
+    draw_text(window, tr, 0, 0, title ? title : "");
 }
 
 // Smoothly animated Insomnia 14x14 square checkbox (t in 0..1).

@@ -155,7 +155,7 @@ extern "C" void draw_module_cards(GuiState *gui, WinA *window, Mgr2 *mgr, unsign
     const float lbody_y = top_y + 26.0f;
     const float lbody_w = left_w - 6.0f;
     const float lbody_h = box_h - 29.0f;
-    const float row_h = 22.0f;
+    const float row_h = 26.0f;
     const float top_pad = 5.0f;
     const float bot_pad = 6.0f;
     float total_left_h = top_pad + (float)vis_count * row_h + bot_pad;
@@ -230,9 +230,11 @@ extern "C" void draw_module_cards(GuiState *gui, WinA *window, Mgr2 *mgr, unsign
             selected = mod;
         }
 
-        // Right-edge gear button (16x16) for modules with settings or keybind
-        const float gear_x = lbody_x + lbody_w - 8.0f - 16.0f;
-        float right_cursor = gear_x - 5.0f;
+        // Right edge, from the outside in: on/off box, "hide", gear
+        const float toggle_x = lbody_x + lbody_w - 8.0f - 14.0f;
+        float right_cursor = toggle_x - 6.0f;
+        const float gear_x = right_cursor - 16.0f;
+        right_cursor = gear_x - 4.0f;
         if (has_panel) {
             float gy = ry + 3.0f;
             R16f gr = {gear_x, gy, 16.0f, 16.0f};
@@ -277,25 +279,29 @@ extern "C" void draw_module_cards(GuiState *gui, WinA *window, Mgr2 *mgr, unsign
             right_cursor = hr.x - 4.0f;
         }
 
-        // Left checkbox (14x14) + smooth toggle morph + module name
-        float bx = lbody_x + 7.0f;
-        float by = ry + 4.0f;
-        float hit_w = ins_maxf(20.0f, right_cursor - bx);
+        // Name on the left, square on/off box on the right (screenshot row layout)
+        float bx = lbody_x + 10.0f;
+        float by = ry + 6.0f;
+        float hit_w = ins_maxf(20.0f, (toggle_x + 14.0f) - bx);
         R16f toggle_hit = {bx, ry + 1.0f, hit_w, row_h - 2.0f};
         bool thov = mouse_over_rect_r(gui, &toggle_hit);
 
         float *manim = (float *)mod->anim;
         float target_on = (can_toggle ? enabled : is_sel) ? 1.0f : 0.0f;
         manim[0] = ins_ease_dt(ins_clampf(manim[0], 0.0f, 1.0f), target_on, dt, 18.0f);
-        ins_checkbox_box_anim(nvg, bx, by, manim[0], thov, accent);
 
-        nvg_FontSize(nvg, 13.0f);
+        nvg_FontSize(nvg, 12.5f);
         InsCol nc = (can_toggle ? enabled : is_sel)
                         ? ins_pal::text_active()
-                        : (thov ? ins_col(226, 226, 232, 255) : ins_pal::text());
+                        : (thov ? ins_col(230, 230, 238, 255) : ins_pal::text());
         nvg_FillColor(nvg, (V4f *)&nc);
-        R16f nr = {bx + 20.0f, ry, ins_maxf(10.0f, right_cursor - (bx + 20.0f)), row_h};
+        R16f nr = {bx, ry, ins_maxf(10.0f, right_cursor - bx), row_h};
         draw_text(window, nr, 0, (can_toggle && enabled) ? 1 : 0, mod->name);
+
+        ins_checkbox_box_anim(nvg, toggle_x, by, manim[0], thov, accent);
+
+        // hairline row separator
+        ins_fill_rect(nvg, lbody_x + 10.0f, ry + row_h - 1.0f, lbody_w - 20.0f, 1.0f, ins_col(26, 26, 32, 255), 0.0f);
 
         if (clicked_inside_r_frame(gui, toggle_hit)) {
             if (can_toggle) {

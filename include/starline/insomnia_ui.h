@@ -59,37 +59,37 @@ static inline bool ins_pt_in(float mx, float my, InsRect r) {
     return mx >= r.x && mx < r.x + r.w && my >= r.y && my < r.y + r.h;
 }
 
-// Exact Insomnia palette (from insomnia/src/menu/widgets.h)
+// Flat monochrome palette (dark charcoal, 1px hairline borders, white accent)
 namespace ins_pal {
-static inline InsCol window_bg()       { return ins_col(13, 13, 13, 255); }
-static inline InsCol border_dark()     { return ins_col(3, 2, 2, 255); }
-static inline InsCol border_light()    { return ins_col(36, 34, 33, 255); }
-static inline InsCol group_dark()      { return ins_col(0, 0, 0, 255); }
-static inline InsCol group_light()     { return ins_col(36, 36, 37, 255); }
-static inline InsCol line()            { return ins_col(180, 180, 185, 255); }
-static inline InsCol frame_border()    { return ins_col(0, 0, 0, 255); }
-static inline InsCol frame_top()       { return ins_col(20, 20, 20, 255); }
-static inline InsCol frame_bottom()    { return ins_col(17, 17, 17, 255); }
-static inline InsCol frame_top_hov()   { return ins_col(27, 27, 29, 255); }
-static inline InsCol frame_bot_hov()   { return ins_col(21, 21, 23, 255); }
-static inline InsCol box_off_top()     { return ins_col(18, 18, 18, 255); }
-static inline InsCol box_off_mid()     { return ins_col(20, 20, 20, 255); }
-static inline InsCol box_off_bot()     { return ins_col(17, 17, 17, 255); }
-static inline InsCol default_accent()  { return ins_col(180, 180, 208, 255); }
-static inline InsCol text()            { return ins_col(199, 199, 199, 255); }
+static inline InsCol window_bg()       { return ins_col(12, 12, 14, 255); }
+static inline InsCol border_dark()     { return ins_col(7, 7, 9, 255); }
+static inline InsCol border_light()    { return ins_col(30, 30, 36, 255); }
+static inline InsCol group_dark()      { return ins_col(15, 15, 18, 255); }
+static inline InsCol group_light()     { return ins_col(30, 30, 36, 255); }
+static inline InsCol line()            { return ins_col(34, 34, 41, 255); }
+static inline InsCol frame_border()    { return ins_col(6, 6, 8, 255); }
+static inline InsCol frame_top()       { return ins_col(16, 16, 19, 255); }
+static inline InsCol frame_bottom()    { return ins_col(14, 14, 17, 255); }
+static inline InsCol frame_top_hov()   { return ins_col(23, 23, 27, 255); }
+static inline InsCol frame_bot_hov()   { return ins_col(19, 19, 23, 255); }
+static inline InsCol box_off_top()     { return ins_col(17, 17, 20, 255); }
+static inline InsCol box_off_mid()     { return ins_col(19, 19, 22, 255); }
+static inline InsCol box_off_bot()     { return ins_col(16, 16, 19, 255); }
+static inline InsCol default_accent()  { return ins_col(236, 236, 242, 255); }
+static inline InsCol text()            { return ins_col(201, 201, 209, 255); }
 static inline InsCol text_active()     { return ins_col(255, 255, 255, 255); }
-static inline InsCol text_title()      { return ins_col(190, 190, 200, 255); }
-static inline InsCol text_dim()        { return ins_col(128, 128, 130, 255); }
-static inline InsCol text_tab()        { return ins_col(180, 180, 180, 255); }
-static inline InsCol text_group()      { return ins_col(186, 186, 198, 255); }
+static inline InsCol text_title()      { return ins_col(234, 234, 242, 255); }
+static inline InsCol text_dim()        { return ins_col(120, 120, 130, 255); }
+static inline InsCol text_tab()        { return ins_col(140, 140, 150, 255); }
+static inline InsCol text_group()      { return ins_col(150, 150, 162, 255); }
 static inline InsCol text_selected()   { return ins_col(10, 10, 20, 255); }
-static inline InsCol popup_border()    { return ins_col(34, 35, 35, 255); }
-static inline InsCol popup_bg()        { return ins_col(10, 11, 9, 255); }
-static inline InsCol popup_picker_bg() { return ins_col(14, 14, 12, 255); }
-static inline InsCol tooltip_bg()      { return ins_col(13, 14, 12, 255); }
-static inline InsCol field_bg()        { return ins_col(13, 15, 13, 255); }
-static inline InsCol item_hover()      { return ins_col(30, 32, 34, 255); }
-static inline InsCol item_hover_edge() { return ins_col(43, 44, 46, 255); }
+static inline InsCol popup_border()    { return ins_col(36, 36, 44, 255); }
+static inline InsCol popup_bg()        { return ins_col(14, 14, 17, 255); }
+static inline InsCol popup_picker_bg() { return ins_col(16, 16, 20, 255); }
+static inline InsCol tooltip_bg()      { return ins_col(16, 16, 20, 255); }
+static inline InsCol field_bg()        { return ins_col(15, 15, 19, 255); }
+static inline InsCol item_hover()      { return ins_col(26, 26, 32, 255); }
+static inline InsCol item_hover_edge() { return ins_col(42, 42, 50, 255); }
 static inline InsCol danger()          { return ins_col(224, 82, 82, 255); }
 static inline InsCol danger_hov()      { return ins_col(245, 104, 104, 255); }
 static inline InsCol online_green()    { return ins_col(96, 214, 132, 255); }

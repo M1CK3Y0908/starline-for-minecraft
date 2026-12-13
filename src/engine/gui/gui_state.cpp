@@ -669,15 +669,15 @@ extern "C" void draw_gui_frame(GuiState *gui, GWin *window, void *mgr, void *pro
         nvg_Translate(nvg, -wcx, -wcy);
     }
 
-    // Soft ambient outer drop shadow + 3-ring rounded Insomnia shell
-    ins_drop_shadow(nvg, g_ins.win_x, g_ins.win_y, g_ins.win_w, g_ins.win_h, 8.0f, 20.0f, 0.58f * open_e);
-    ins_ring(nvg, g_ins.win_x, g_ins.win_y, g_ins.win_w, g_ins.win_h, 8.0f,
+    // Flat square shell: soft shadow + 1px hairline border (no rounded ring)
+    ins_drop_shadow(nvg, g_ins.win_x, g_ins.win_y, g_ins.win_w, g_ins.win_h, 3.0f, 16.0f, 0.38f * open_e);
+    ins_ring(nvg, g_ins.win_x, g_ins.win_y, g_ins.win_w, g_ins.win_h, 3.0f,
              ins_pal::border_dark(), ins_pal::border_light(), ins_pal::window_bg());
 
     // Header brand title: "Starline ( [Avatar] username )"
     nvg_FontSize(nvg, 14.0f);
     set_draw_color(window, 1);
-    const char *brand = "Starline";
+    const char *brand = "starline";
     float bw = nvg_text_bounds(nvg, 0.0f, 0.0f, brand, 0, 0);
     InsCol c_title = ins_col(226, 226, 236, 255);
     nvg_FillColor(nvg, (V4t *)&c_title);
