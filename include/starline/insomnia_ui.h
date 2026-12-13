@@ -5,6 +5,8 @@
 #include "starline/gui_state.h"
 
 struct InsRect { float x, y, w, h; };
+// Header strip height: brand + icon/label tab bar. Every page starts below it.
+#define INS_HEADER_H 64.0f
 struct InsCol { float r, g, b, a; };
 struct InsPaint { float v[19]; };
 

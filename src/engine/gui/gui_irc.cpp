@@ -1,4 +1,4 @@
-// ClickGUI IRC Tab: Full Insomnia-styled IRC chat, avatars, role badges, quote reply,
+﻿// ClickGUI IRC Tab: Full Insomnia-styled IRC chat, avatars, role badges, quote reply,
 // @mention autocomplete, official Google Noto Color Emoji picker & inline rendering,
 // and IRC notification sound settings (multi-select condition dropdown + volume slider).
 #include "starline/engine.h"
@@ -507,7 +507,7 @@ static float irc_layout_rich_pass(void *window, const char *text, float x0, floa
         int eidx = irc_find_emoji(cp);
         if (eidx >= 0) {
             const char *next = p + nbytes;
-            // Swallow optional U+FE0F variation selector (e.g. ❤️ ⚔️ 🛏️)
+            // Swallow optional U+FE0F variation selector (e.g. 鉂わ笍 鈿旓笍 馃洀锔?
             unsigned int next_cp = 0;
             int nb2 = utf8_decode_one(next, &next_cp);
             if (next_cp == 0xFE0Fu && nb2 > 0) next += nb2;
@@ -577,7 +577,7 @@ static float irc_layout_rich_text(void *window, const char *text, float x0, floa
                                 do_draw, my_name, false, 0, 0);
 }
 
-// Single-line rich draw (used for input field & quote preview) — returns rendered width
+// Single-line rich draw (used for input field & quote preview) 鈥?returns rendered width
 static float irc_draw_rich_inline(void *window, const char *text, float x, float y, float h,
                                   float font_sz, InsCol col, InsCol accent, bool do_draw) {
     if (!text || !text[0]) return 0.0f;
@@ -875,7 +875,7 @@ extern "C" void ins_draw_irc_page(GuiState *gui, void *window, float dt) {
     // 2-column Insomnia layout: Left 65% = IRC Chat, Right 35% = Online Users + IRC Settings
     const float pad_x = 14.0f;
     const float col_gap = 10.0f;
-    const float top_y = g_ins.win_y + 42.0f;
+    const float top_y = g_ins.win_y + INS_HEADER_H;
     const float bot_y = g_ins.win_y + g_ins.win_h - 14.0f;
     const float box_h = bot_y - top_y;
     const float inner_w = g_ins.win_w - pad_x * 2.0f - col_gap;
@@ -1153,7 +1153,7 @@ extern "C" void ins_draw_irc_page(GuiState *gui, void *window, float dt) {
         comp_y += reply_bar_h;
     }
 
-    // Bottom Composer Bar: [Text Input] [Emoji] [@] [发送]
+    // Bottom Composer Bar: [Text Input] [Emoji] [@] [鍙戦€乚
     const float send_w = 38.0f;
     const float icon_w = 22.0f;
     const float btn_gap = 4.0f;
@@ -1210,11 +1210,11 @@ extern "C" void ins_draw_irc_page(GuiState *gui, void *window, float dt) {
     }
     nvg_Restore(nvg);
 
-    // Emoji Button (renders official Google Noto 😀 sprite!)
+    // Emoji Button (renders official Google Noto 馃榾 sprite!)
     bool emo_hov = allow_hit && ins_pt_in(mx, my, emo_r);
     ins_frame(nvg, emo_r.x, emo_r.y, emo_r.w, emo_r.h, emo_hov || g_irc.emoji_open);
     if (g_irc.emoji_open) ins_stroke_rect(nvg, emo_r.x, emo_r.y, emo_r.w, emo_r.h, accent, 1.0f, 1.0f);
-    irc_draw_emoji(nvg, 0 /* Google Noto 😀 */, emo_r.x + 4.0f, emo_r.y + 5.0f, 14.0f, (emo_hov || g_irc.emoji_open) ? 1.0f : 0.88f);
+    irc_draw_emoji(nvg, 0 /* Google Noto 馃榾 */, emo_r.x + 4.0f, emo_r.y + 5.0f, 14.0f, (emo_hov || g_irc.emoji_open) ? 1.0f : 0.88f);
     if (emo_hov && irc_fresh_click(gui)) {
         gui->click_consumed = 1;
         bool next = !g_irc.emoji_open;
@@ -1534,7 +1534,7 @@ extern "C" void ins_irc_render_overlays(GuiState *gui, void *window, float scree
     bool fresh_click = (gui->click_capture == 1 && gui->click_consumed == 0);
 
     // -------------------------------------------------------------------------
-    // 1. Multi-Select Sound Trigger Dropdown ("下拉多选框")
+    // 1. Multi-Select Sound Trigger Dropdown ("涓嬫媺澶氶€夋")
     // -------------------------------------------------------------------------
     if (g_irc.sound_dd_open) {
         g_irc.sound_dd_anim = ins_clampf(g_irc.sound_dd_anim + dt / 0.13f, 0.0f, 1.0f);
@@ -1594,7 +1594,7 @@ extern "C" void ins_irc_render_overlays(GuiState *gui, void *window, float scree
     }
 
     // -------------------------------------------------------------------------
-    // 2. Official Google Noto Color Emoji Picker Popup (6x6 grid, includes 🐖!)
+    // 2. Official Google Noto Color Emoji Picker Popup (6x6 grid, includes 馃悥!)
     // -------------------------------------------------------------------------
     if (g_irc.emoji_open) {
         g_irc.emoji_anim = ins_clampf(g_irc.emoji_anim + dt / 0.13f, 0.0f, 1.0f);

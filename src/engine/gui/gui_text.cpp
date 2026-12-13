@@ -193,10 +193,10 @@ extern "C" void draw_module_description(GuiState *gui, WT2 *window, void *cbArg,
     if (clicked_inside_r_frame(gui, btn)) begin_drag(gui, cbArg, target);
 }
 
-// ---- Insomnia Checkbox row: 14x14 square checkbox on LEFT + label on RIGHT (bold white when ON) ----
+// ---- row layout: label on the left, square on/off box on the right ----
 extern "C" bool draw_toggle_row(GuiState *gui, WT2 *window, const char *label, Anim *an, unsigned char *val) {
     void *nvg = window->ig;
-    R16c r = add_cell(gui, 18.0f);
+    R16c r = add_cell(gui, 21.0f);
     bool hov = mouse_over_rect_r(gui, &r);
     bool clicked = clicked_inside_r_frame(gui, r);
     if (clicked) *val ^= 1;
@@ -212,17 +212,16 @@ extern "C" bool draw_toggle_row(GuiState *gui, WT2 *window, const char *label, A
     }
 
     float by = r.y + ins_floorf((r.h - 14.0f) * 0.5f);
-    ins_checkbox_box_anim(nvg, r.x, by, anim_pos, hov, ins_accent(gui));
+    ins_checkbox_box_anim(nvg, r.x + r.w - 14.0f, by, anim_pos, hov, ins_accent(gui));
 
-    nvg_FontSize(nvg, 13.0f);
-    InsCol tc = on ? ins_pal::text_active() : (hov ? ins_col(226, 226, 232, 255) : ins_pal::text());
+    nvg_FontSize(nvg, 12.5f);
+    InsCol tc = on ? ins_pal::text_active() : (hov ? ins_col(230, 230, 238, 255) : ins_pal::text());
     nvg_FillColor(nvg, (V4 *)&tc);
-    R16c lr = {r.x + 21.0f, r.y, ins_maxf(10.0f, r.w - 21.0f), r.h};
+    R16c lr = {r.x, r.y, ins_maxf(10.0f, r.w - 20.0f), r.h};
     draw_text(window, lr, 0, on ? 1 : 0, (void *)label);
     return clicked;
 }
 
-// ---- Insomnia float slider: label above, dark bordered bar with gradient fill + centered value text ----
 struct SAnim { unsigned char active; char padding_01[3]; float pos; double last; };
 FN(unsigned char, draw_slider_track, (GuiState *gui, R16c track, R16c hit, float lo, float hi, float step, float scale, SAnim *an, float *val));
 FN(float, limit_rotation_delta, (float lo, float hi, float x));
@@ -232,22 +231,34 @@ FN(int, libc_snprintf, (char *buf, unsigned long long n, const char *fmt, ...));
 extern "C" const char fmt_float_2dp[];
 extern "C" char value_label_buffer[];
 
+// ---- row layout: label left, value right, thin track with a small nub below ----
 extern "C" unsigned char draw_slider_row(GuiState *gui, WT2 *window, const char *label, const char *fmt, SAnim *active, float lo, float hi,
                                          float step, float scale, float *val) {
     void *nvg = window->ig;
-    R16c r = add_cell(gui, 28.0f);
+    R16c r = add_cell(gui, 33.0f);
 
-    // Label line on top
+    // Value text: formatted, or the in-place edit buffer while Ctrl+click typing
+    bool typing = dragged_item_is(gui, val);
+    if (typing) {
+        libc_snprintf(value_label_buffer, 0x40, "%s_", gui->edit_text);
+    } else {
+        float shown = scale != 0.0f ? scale * (*val) : *val;
+        libc_snprintf(value_label_buffer, 0x40, fmt ? fmt : fmt_float_2dp, (double)shown);
+    }
+    const char *text = value_label_buffer;
+
+    R16c track = {r.x, r.y + 21.0f, r.w, 3.0f};
+    R16c hit = {r.x, r.y + 13.0f, r.w, 15.0f};
+    bool hov = mouse_over_rect_r(gui, &hit) || (active->active != 0);
+
     nvg_FontSize(nvg, 12.5f);
     InsCol lc = ins_pal::text();
     nvg_FillColor(nvg, (V4 *)&lc);
-    R16c lr = {r.x, r.y, r.w, 14.0f};
-    draw_text(window, lr, 0, 0, (void *)label);
-
-    // Framed slider bar below (matches Insomnia fps limit bar)
-    R16c track = {r.x, r.y + 16.0f, r.w, 10.0f};
-    R16c hit = {r.x, r.y + 13.0f, r.w, 16.0f};
-    bool hov = mouse_over_rect_r(gui, &hit) || (active->active != 0);
+    draw_text(window, R16c{r.x, r.y, ins_maxf(10.0f, r.w * 0.60f), 15.0f}, 0, 0, (void *)label);
+    nvg_FontSize(nvg, 12.0f);
+    InsCol vc = (typing || hov) ? ins_pal::text_active() : ins_pal::text_dim();
+    nvg_FillColor(nvg, (V4 *)&vc);
+    draw_text(window, R16c{r.x + r.w * 0.45f, r.y, r.w * 0.55f, 15.0f}, 2, 0, (void *)text);
 
     float span = hi - lo;
     float t = (span > 1e-6f || span < -1e-6f) ? limit_rotation_delta(0.0f, 1.0f, (*val - lo) / span) : 0.0f;
@@ -257,41 +268,16 @@ extern "C" unsigned char draw_slider_row(GuiState *gui, WT2 *window, const char 
     active->pos = pos;
     active->last = window->t;
 
-    // 1px black border + dark gradient empty track
-    ins_fill_rect(nvg, track.x, track.y, track.w, track.h, ins_pal::frame_border(), 1.0f);
-    ins_vgrad(nvg, track.x + 1.0f, track.y + 1.0f, track.w - 2.0f, track.h - 2.0f,
-              hov ? ins_col(28, 28, 30, 255) : ins_col(24, 24, 24, 255),
-              hov ? ins_col(18, 18, 20, 255) : ins_col(16, 16, 16, 255), 0.0f);
-
-    // Filled gradient bar
-    float fill_w = ins_floorf((track.w - 2.0f) * pos);
+    // hairline track, white fill, round nub
+    ins_fill_rect(nvg, track.x, track.y, track.w, track.h, ins_col(34, 34, 41, 255), 1.0f);
+    float fill_w = ins_floorf(track.w * pos);
     if (fill_w > 0.0f) {
-        ins_accent_slider_bar(nvg, track.x + 1.0f, track.y + 1.0f, fill_w, track.h - 2.0f, hov);
+        ins_fill_rect(nvg, track.x, track.y, fill_w, track.h,
+                      hov ? ins_pal::text_active() : ins_pal::default_accent(), 1.0f);
     }
+    float kx = track.x + track.w * pos;
+    ins_fill_rect(nvg, kx - 4.0f, track.y - 2.5f, 8.0f, 8.0f,
+                  hov ? ins_pal::text_active() : ins_col(214, 214, 222, 255), 4.0f);
 
-    unsigned char res = draw_slider_track(gui, track, hit, lo, hi, step, scale, active, val);
-
-    // Value string centered directly on the slider bar (and edit text when Ctrl+click typing)
-    const char *text;
-    bool typing = dragged_item_is(gui, val);
-    if (typing) {
-        libc_snprintf(value_label_buffer, 0x40, "%s_", gui->edit_text);
-        text = value_label_buffer;
-    } else {
-        float v = *val;
-        float shown = scale != 0.0f ? scale * v : v;
-        libc_snprintf(value_label_buffer, 0x40, fmt ? fmt : fmt_float_2dp, (double)shown);
-        text = value_label_buffer;
-    }
-
-    nvg_FontSize(nvg, 11.5f);
-    R16c tr = {track.x, track.y - 2.0f, track.w, track.h + 3.0f};
-    // Subtle 1px drop shadow so value stays razor-sharp over both dark track and lavender fill
-    InsCol sh = ins_col(0, 0, 0, 220);
-    nvg_FillColor(nvg, (V4 *)&sh);
-    draw_text(window, R16c{tr.x + 1.0f, tr.y + 1.0f, tr.w, tr.h}, 1, 0, (void *)text);
-    InsCol vc = (typing || hov) ? ins_pal::text_active() : ins_pal::text();
-    nvg_FillColor(nvg, (V4 *)&vc);
-    draw_text(window, tr, 1, 0, (void *)text);
-    return res;
+    return draw_slider_track(gui, track, hit, lo, hi, step, scale, active, val);
 }

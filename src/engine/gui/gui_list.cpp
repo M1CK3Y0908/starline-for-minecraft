@@ -1,4 +1,4 @@
-// ClickGUI List Tab: Live World/Match Player Roster + Official Hypixel API v2 Stats (BedWars & SkyWars)
+﻿// ClickGUI List Tab: Live World/Match Player Roster + Official Hypixel API v2 Stats (BedWars & SkyWars)
 // + Quick Actions (Search Stats, Report, Party Invite). Zero-CRT Insomnia-styled NanoVG page.
 #include "starline/engine.h"
 #include "starline/gui_state.h"
@@ -310,7 +310,7 @@ extern "C" void ins_draw_list_page(GuiState *gui, void *window_ptr, float dt) {
 
     const float pad_x = 14.0f;
     const float col_gap = 10.0f;
-    const float top_y = g_ins.win_y + 42.0f;
+    const float top_y = g_ins.win_y + INS_HEADER_H;
     const float bot_y = g_ins.win_y + g_ins.win_h - 14.0f;
     const float box_h = bot_y - top_y;
     const float inner_w = g_ins.win_w - pad_x * 2.0f - col_gap;

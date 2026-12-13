@@ -93,6 +93,14 @@ FN(void, nvg_GlobalAlpha, (void *nvg, float a));
 FN(void, nvg_BeginPath, (void *nvg));
 FN(void, nvg_Circle, (void *nvg, float x, float y, float r));
 FN(void, nvg_Fill, (void *nvg));
+FN(void, nvg_StrokeColor, (void *nvg, V4t *c));
+FN(void, nvg_StrokeWidth, (void *nvg, float w));
+FN(void, nvg_Stroke, (void *nvg));
+FN(void, nvg_MoveTo, (void *nvg, float x, float y));
+FN(void, nvg_LineTo, (void *nvg, float x, float y));
+FN(void, nvg_ClosePath, (void *nvg));
+FN(void, nvg_RoundedRect, (void *nvg, float x, float y, float w, float h, float r));
+FN(void, nvg_QuadTo, (void *nvg, float cx, float cy, float x, float y));
 extern "C" const char str_unload_starline[];
 
 static float g_ins_tab_strip_left = 0.0f;
@@ -110,38 +118,170 @@ static const InsTabDef kInsTabs[9] = {
     {7, "irc"}
 };
 
+
+// ---- header tab icons: 16x16 vector glyphs, monochrome (drawn with NanoVG paths) ----
+static void tab_icon(void *nvg, int kind, float cx, float cy, InsCol c) {
+    V4t col = {c.r, c.g, c.b, c.a};
+    const float h = 7.0f;
+    switch (kind) {
+        case 0:   // combat: crosshair
+            nvg_StrokeColor(nvg, &col);
+            nvg_StrokeWidth(nvg, 1.2f);
+            nvg_BeginPath(nvg); nvg_Circle(nvg, cx, cy, 4.2f); nvg_Stroke(nvg);
+            nvg_BeginPath(nvg);
+            nvg_MoveTo(nvg, cx, cy - h); nvg_LineTo(nvg, cx, cy - 4.6f);
+            nvg_MoveTo(nvg, cx, cy + 4.6f); nvg_LineTo(nvg, cx, cy + h);
+            nvg_MoveTo(nvg, cx - h, cy); nvg_LineTo(nvg, cx - 4.6f, cy);
+            nvg_MoveTo(nvg, cx + 4.6f, cy); nvg_LineTo(nvg, cx + h, cy);
+            nvg_Stroke(nvg);
+            nvg_BeginPath(nvg); nvg_Circle(nvg, cx, cy, 1.1f); nvg_FillColor(nvg, &col); nvg_Fill(nvg);
+            break;
+        case 1:   // move: four-way arrows
+            nvg_StrokeColor(nvg, &col);
+            nvg_StrokeWidth(nvg, 1.2f);
+            nvg_BeginPath(nvg);
+            nvg_MoveTo(nvg, cx - 6.0f, cy); nvg_LineTo(nvg, cx + 6.0f, cy);
+            nvg_MoveTo(nvg, cx, cy - 6.0f); nvg_LineTo(nvg, cx, cy + 6.0f);
+            nvg_Stroke(nvg);
+            nvg_FillColor(nvg, &col);
+            nvg_BeginPath(nvg); nvg_MoveTo(nvg, cx, cy - h - 1.0f);
+            nvg_LineTo(nvg, cx - 2.2f, cy - h + 2.4f); nvg_LineTo(nvg, cx + 2.2f, cy - h + 2.4f);
+            nvg_ClosePath(nvg); nvg_Fill(nvg);
+            nvg_BeginPath(nvg); nvg_MoveTo(nvg, cx, cy + h + 1.0f);
+            nvg_LineTo(nvg, cx - 2.2f, cy + h - 2.4f); nvg_LineTo(nvg, cx + 2.2f, cy + h - 2.4f);
+            nvg_ClosePath(nvg); nvg_Fill(nvg);
+            nvg_BeginPath(nvg); nvg_MoveTo(nvg, cx - h - 1.0f, cy);
+            nvg_LineTo(nvg, cx - h + 2.4f, cy - 2.2f); nvg_LineTo(nvg, cx - h + 2.4f, cy + 2.2f);
+            nvg_ClosePath(nvg); nvg_Fill(nvg);
+            nvg_BeginPath(nvg); nvg_MoveTo(nvg, cx + h + 1.0f, cy);
+            nvg_LineTo(nvg, cx + h - 2.4f, cy - 2.2f); nvg_LineTo(nvg, cx + h - 2.4f, cy + 2.2f);
+            nvg_ClosePath(nvg); nvg_Fill(nvg);
+            break;
+        case 2:   // visual: eye
+            nvg_StrokeColor(nvg, &col);
+            nvg_StrokeWidth(nvg, 1.2f);
+            nvg_BeginPath(nvg);
+            nvg_MoveTo(nvg, cx - h, cy); nvg_LineTo(nvg, cx, cy - 4.2f);
+            nvg_LineTo(nvg, cx + h, cy); nvg_LineTo(nvg, cx, cy + 4.2f);
+            nvg_ClosePath(nvg); nvg_Stroke(nvg);
+            nvg_BeginPath(nvg); nvg_Circle(nvg, cx, cy, 1.7f); nvg_FillColor(nvg, &col); nvg_Fill(nvg);
+            break;
+        case 3:   // block: cube
+            nvg_StrokeColor(nvg, &col);
+            nvg_StrokeWidth(nvg, 1.1f);
+            nvg_BeginPath(nvg);
+            nvg_MoveTo(nvg, cx - 6.0f, cy - 1.5f); nvg_LineTo(nvg, cx, cy - 5.0f);
+            nvg_LineTo(nvg, cx + 6.0f, cy - 1.5f); nvg_LineTo(nvg, cx, cy + 2.0f);
+            nvg_ClosePath(nvg);
+            nvg_MoveTo(nvg, cx - 6.0f, cy - 1.5f); nvg_LineTo(nvg, cx - 6.0f, cy + 3.0f);
+            nvg_LineTo(nvg, cx, cy + 6.5f); nvg_LineTo(nvg, cx + 6.0f, cy + 3.0f);
+            nvg_LineTo(nvg, cx + 6.0f, cy - 1.5f);
+            nvg_MoveTo(nvg, cx, cy + 2.0f); nvg_LineTo(nvg, cx, cy + 6.5f);
+            nvg_Stroke(nvg);
+            break;
+        case 4:   // utility: sliders
+            nvg_StrokeColor(nvg, &col);
+            nvg_StrokeWidth(nvg, 1.1f);
+            nvg_BeginPath(nvg);
+            nvg_MoveTo(nvg, cx - 6.0f, cy - 4.0f); nvg_LineTo(nvg, cx + 6.0f, cy - 4.0f);
+            nvg_MoveTo(nvg, cx - 6.0f, cy);        nvg_LineTo(nvg, cx + 6.0f, cy);
+            nvg_MoveTo(nvg, cx - 6.0f, cy + 4.0f); nvg_LineTo(nvg, cx + 6.0f, cy + 4.0f);
+            nvg_Stroke(nvg);
+            nvg_FillColor(nvg, &col);
+            nvg_BeginPath(nvg); nvg_Circle(nvg, cx - 2.5f, cy - 4.0f, 1.8f); nvg_Fill(nvg);
+            nvg_BeginPath(nvg); nvg_Circle(nvg, cx + 2.0f, cy, 1.8f); nvg_Fill(nvg);
+            nvg_BeginPath(nvg); nvg_Circle(nvg, cx - 0.5f, cy + 4.0f, 1.8f); nvg_Fill(nvg);
+            break;
+        case 5:   // env: sun
+            nvg_StrokeColor(nvg, &col);
+            nvg_StrokeWidth(nvg, 1.2f);
+            nvg_BeginPath(nvg); nvg_Circle(nvg, cx, cy, 3.2f); nvg_Stroke(nvg);
+            nvg_BeginPath(nvg);
+            nvg_MoveTo(nvg, cx, cy - 6.0f);     nvg_LineTo(nvg, cx, cy - 5.0f);
+            nvg_MoveTo(nvg, cx, cy + 5.0f);     nvg_LineTo(nvg, cx, cy + 6.0f);
+            nvg_MoveTo(nvg, cx - 6.0f, cy);     nvg_LineTo(nvg, cx - 5.0f, cy);
+            nvg_MoveTo(nvg, cx + 5.0f, cy);     nvg_LineTo(nvg, cx + 6.0f, cy);
+            nvg_MoveTo(nvg, cx - 4.3f, cy - 4.3f); nvg_LineTo(nvg, cx - 3.6f, cy - 3.6f);
+            nvg_MoveTo(nvg, cx + 3.6f, cy + 3.6f); nvg_LineTo(nvg, cx + 4.3f, cy + 4.3f);
+            nvg_MoveTo(nvg, cx + 4.3f, cy - 4.3f); nvg_LineTo(nvg, cx + 3.6f, cy - 3.6f);
+            nvg_MoveTo(nvg, cx - 3.6f, cy + 3.6f); nvg_LineTo(nvg, cx - 4.3f, cy + 4.3f);
+            nvg_Stroke(nvg);
+            break;
+        case 6:   // list: two users
+            nvg_FillColor(nvg, &col);
+            nvg_BeginPath(nvg); nvg_Circle(nvg, cx - 3.0f, cy - 2.5f, 2.2f); nvg_Fill(nvg);
+            nvg_BeginPath(nvg); nvg_Circle(nvg, cx + 3.5f, cy - 2.5f, 1.8f); nvg_Fill(nvg);
+            nvg_StrokeColor(nvg, &col);
+            nvg_StrokeWidth(nvg, 1.2f);
+            nvg_BeginPath(nvg);
+            nvg_MoveTo(nvg, cx - 6.5f, cy + 5.0f);
+            nvg_QuadTo(nvg, cx - 3.0f, cy + 0.8f, cx + 0.5f, cy + 5.0f);
+            nvg_Stroke(nvg);
+            nvg_BeginPath(nvg);
+            nvg_MoveTo(nvg, cx + 1.5f, cy + 4.4f);
+            nvg_QuadTo(nvg, cx + 3.6f, cy + 1.2f, cx + 6.5f, cy + 4.4f);
+            nvg_Stroke(nvg);
+            break;
+        case 7:   // config: gear
+            nvg_StrokeColor(nvg, &col);
+            nvg_StrokeWidth(nvg, 1.2f);
+            nvg_BeginPath(nvg); nvg_Circle(nvg, cx, cy, 3.4f); nvg_Stroke(nvg);
+            nvg_BeginPath(nvg);
+            nvg_MoveTo(nvg, cx, cy - 6.5f); nvg_LineTo(nvg, cx, cy - 4.6f);
+            nvg_MoveTo(nvg, cx, cy + 4.6f); nvg_LineTo(nvg, cx, cy + 6.5f);
+            nvg_MoveTo(nvg, cx - 5.6f, cy - 3.2f); nvg_LineTo(nvg, cx - 4.0f, cy - 2.3f);
+            nvg_MoveTo(nvg, cx + 4.0f, cy + 2.3f); nvg_LineTo(nvg, cx + 5.6f, cy + 3.2f);
+            nvg_MoveTo(nvg, cx - 5.6f, cy + 3.2f); nvg_LineTo(nvg, cx - 4.0f, cy + 2.3f);
+            nvg_MoveTo(nvg, cx + 4.0f, cy - 2.3f); nvg_LineTo(nvg, cx + 5.6f, cy - 3.2f);
+            nvg_Stroke(nvg);
+            break;
+        default:  // irc: chat bubble
+            nvg_StrokeColor(nvg, &col);
+            nvg_StrokeWidth(nvg, 1.2f);
+            nvg_BeginPath(nvg); nvg_RoundedRect(nvg, cx - 6.5f, cy - 5.5f, 13.0f, 9.0f, 2.5f); nvg_Stroke(nvg);
+            nvg_FillColor(nvg, &col);
+            nvg_BeginPath(nvg);
+            nvg_MoveTo(nvg, cx - 2.5f, cy + 3.4f); nvg_LineTo(nvg, cx - 4.0f, cy + 6.6f);
+            nvg_LineTo(nvg, cx + 0.5f, cy + 3.4f);
+            nvg_ClosePath(nvg); nvg_Fill(nvg);
+            break;
+    }
+}
+
 extern "C" void draw_tab_bar(GuiState *gui, WT3 *window, float dt) {
     void *nvg = window->ig;
-    nvg_FontSize(nvg, 12.5f);
+    nvg_FontSize(nvg, 10.5f);
     set_draw_color(window, 0);
 
     float tws[9];
-    float gap = 7.5f;
+    float slot[9];
+    float gap = 4.0f;
     float total_w = 0.0f;
     for (int i = 0; i < 9; i++) {
-        const char *lbl = kInsTabs[i].label;
-        tws[i] = nvg_text_bounds(nvg, 0.0f, 0.0f, lbl, 0, 0);
-        total_w += tws[i] + (i ? gap : 0.0f);
+        tws[i] = nvg_text_bounds(nvg, 0.0f, 0.0f, kInsTabs[i].label, 0, 0);
+        slot[i] = ins_maxf(46.0f, tws[i] + 16.0f);
+        total_w += slot[i] + (i ? gap : 0.0f);
     }
-    if (total_w > g_ins.win_w - 190.0f) {
-        gap = 5.5f;
+    if (total_w > g_ins.win_w - 150.0f) {
+        gap = 1.0f;
+        for (int i = 0; i < 9; i++) slot[i] = ins_maxf(38.0f, slot[i] - 6.0f);
         total_w = 0.0f;
-        for (int i = 0; i < 9; i++) total_w += tws[i] + (i ? gap : 0.0f);
+        for (int i = 0; i < 9; i++) total_w += slot[i] + (i ? gap : 0.0f);
     }
 
     float cx = ins_floorf(g_ins.win_x + g_ins.win_w - 12.0f - total_w);
-    g_ins_tab_strip_left = cx - 8.0f;
+    g_ins_tab_strip_left = cx;
 
     float active_x = cx;
-    float active_w = tws[0];
+    float active_w = slot[0];
     int unread_irc = StarlineIrc_GetUnreadCount();
 
     for (unsigned long long i = 0; i < 9; i++) {
         const InsTabDef *tab = &kInsTabs[i];
         const char *lbl = tab->label;
-        float tw = tws[i];
-        R16t hit = {cx - 3.5f, g_ins.win_y + 4.0f, tw + 7.0f, 22.0f};
-        R16t tr = {cx, g_ins.win_y + 3.0f, tw, 22.0f};
+        float sw = slot[i];
+        R16t hit = {cx, g_ins.win_y + 3.0f, sw, INS_HEADER_H - 7.0f};
+        R16t tr = {cx, g_ins.win_y + 30.0f, sw, 14.0f};
         bool active = (gui->selected_tab == i);
         bool hov = mouse_over_rect_r_local(gui, hit);
 
@@ -159,8 +299,8 @@ extern "C" void draw_tab_bar(GuiState *gui, WT3 *window, float dt) {
         }
 
         if (active) {
-            active_x = cx - 1.0f;
-            active_w = ins_floorf(tw + 0.5f) + 2.0f;
+            active_x = cx + 8.0f;
+            active_w = ins_floorf(sw - 16.0f);
         }
 
         InsCol tc;
@@ -171,29 +311,31 @@ extern "C" void draw_tab_bar(GuiState *gui, WT3 *window, float dt) {
         } else {
             tc = ins_pal::text_tab();
         }
+        tab_icon(nvg, (int)i, cx + sw * 0.5f, g_ins.win_y + 16.0f, tc);
+        nvg_FontSize(nvg, 10.5f);
         nvg_FillColor(nvg, (V4t *)&tc);
-        draw_text(window, tr, 0, 0, (void *)lbl);
+        draw_text(window, tr, 1, 0, (void *)lbl);
 
         // Pulsing unread indicator dot on the IRC tab when unread messages exist
         if (tab->kind == 7 && unread_irc > 0 && !active) {
-            float dot_x = cx + tw + 3.5f;
-            float dot_y = g_ins.win_y + 9.0f;
+            float dot_x = cx + sw - 6.0f;
+            float dot_y = g_ins.win_y + 11.0f;
             InsCol dacc = ins_accent_at(gui, dot_x, dot_y);
             InsCol glow = ins_scale_col(dacc, 1.0f, 0.35f);
             nvg_BeginPath(nvg);
-            nvg_Circle(nvg, dot_x, dot_y, 4.5f);
+            nvg_Circle(nvg, dot_x, dot_y, 4.0f);
             nvg_FillColor(nvg, (V4t *)&glow);
             nvg_Fill(nvg);
             nvg_BeginPath(nvg);
-            nvg_Circle(nvg, dot_x, dot_y, 2.5f);
+            nvg_Circle(nvg, dot_x, dot_y, 2.2f);
             nvg_FillColor(nvg, (V4t *)&dacc);
             nvg_Fill(nvg);
         }
 
-        cx += tw + gap;
+        cx += sw + gap;
     }
 
-    // Smoothly sliding active tab underline (animates across tabs!)
+    // Sliding active-tab indicator under the strip
     if (!g_ins.tab_ul_init) {
         g_ins.tab_ul_x = active_x;
         g_ins.tab_ul_w = active_w;
@@ -202,7 +344,7 @@ extern "C" void draw_tab_bar(GuiState *gui, WT3 *window, float dt) {
         g_ins.tab_ul_x = ins_ease_dt(g_ins.tab_ul_x, active_x, dt, 18.0f);
         g_ins.tab_ul_w = ins_ease_dt(g_ins.tab_ul_w, active_w, dt, 18.0f);
     }
-    ins_accent_fill_rect(nvg, g_ins.tab_ul_x, g_ins.win_y + 23.0f, g_ins.tab_ul_w, 2.0f, 1.0f, 1.0f, 1.0f);
+    ins_accent_fill_rect(nvg, g_ins.tab_ul_x, g_ins.win_y + INS_HEADER_H - 9.0f, g_ins.tab_ul_w, 2.0f, 1.0f, 1.0f, 1.0f);
 }
 
 // ---- Insomnia ClickGUI Frame ----
@@ -291,7 +433,7 @@ static void draw_insomnia_config_page(GuiState *gui, GWin *window, void *mgr, vo
 
     const float pad_x = 14.0f;
     const float col_gap = 10.0f;
-    const float top_y = g_ins.win_y + 42.0f;
+    const float top_y = g_ins.win_y + INS_HEADER_H;
     const float bot_y = g_ins.win_y + g_ins.win_h - 14.0f;
     const float box_h = bot_y - top_y;
     const float inner_w = g_ins.win_w - pad_x * 2.0f - col_gap;

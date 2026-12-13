@@ -1,4 +1,4 @@
-// GUI: Insomnia-style 2-column category layout (left module list + right settings groupbox)
+﻿// GUI: Insomnia-style 2-column category layout (left module list + right settings groupbox)
 // and open/close animation.
 #include "starline/engine.h"
 #include "starline/gui_state.h"
@@ -93,7 +93,7 @@ extern "C" void draw_module_cards(GuiState *gui, WinA *window, Mgr2 *mgr, unsign
     // Geometry inside the Insomnia outer window
     const float pad_x = 14.0f;
     const float col_gap = 10.0f;
-    const float top_y = g_ins.win_y + 42.0f;
+    const float top_y = g_ins.win_y + INS_HEADER_H;
     const float bot_y = g_ins.win_y + g_ins.win_h - 14.0f;
     const float box_h = bot_y - top_y;
     const float inner_w = g_ins.win_w - pad_x * 2.0f - col_gap;
