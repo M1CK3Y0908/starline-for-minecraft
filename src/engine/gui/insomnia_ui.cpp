@@ -464,13 +464,13 @@ extern "C" void ins_frame(void *nvg, float x, float y, float w, float h, bool ho
               hovered ? ins_pal::frame_bot_hov() : ins_pal::frame_bottom(), 0.0f);
 }
 
-// Flat card: 30px rounded corners, 1px hairline border, #151515 title bar with #A7A7A7 text,
+// Flat card: 3px rounded corners, 1px hairline border, #151515 title bar with #A7A7A7 text,
 // #282828 hairline separator. The whole card is filled with the title colour first and the body is
-// repainted below the header clipped to a rectangle, so the outer 30px corners stay round while the
+// repainted below the header clipped to a rectangle, so the outer corners stay round while the
 // header strip follows them exactly.
 extern "C" void ins_groupbox_frame(void *window, const char *title, float x, float y, float w, float h) {
     void *nvg = ((GWinLite *)window)->ig;
-    const float R = 30.0f;
+    const float R = 3.0f;
     ins_fill_rect(nvg, x, y, w, h, ins_col(21, 21, 21, 255), R);
     nvg_Save(nvg);
     nvg_Scissor(nvg, x, y + 25.0f, w, h - 25.0f);
