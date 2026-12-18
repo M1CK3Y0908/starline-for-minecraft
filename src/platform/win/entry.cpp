@@ -4,6 +4,7 @@
 #include "starline/win32.h"
 
 extern "C" void start_unload_thread(HMODULE self);   // protected/input.cpp: unload thread (teardown, then FreeLibraryAndExitThread)
+extern "C" void starline_install_crash_handler(void); // crash_log.cpp: log faults to %TEMP%\starline.log
 
 static DWORD start_thread(LPVOID self) {
     if (starline_setup(self)) start_unload_thread((HMODULE)self);   // failed: report was printed, take the DLL out again
@@ -13,6 +14,7 @@ static DWORD start_thread(LPVOID self) {
 extern "C" BOOL WINAPI DllMain(HINSTANCE self, DWORD reason, void *) {
     if (reason == 1 /* DLL_PROCESS_ATTACH */) {
         DisableThreadLibraryCalls(self);
+        starline_install_crash_handler();
         CloseHandle(CreateThread(0, 0, start_thread, self, 0, 0));
     }
     return 1;

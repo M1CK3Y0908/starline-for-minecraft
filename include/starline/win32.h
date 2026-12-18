@@ -77,5 +77,6 @@ __declspec(dllimport) HANDLE WINAPI GetStdHandle(DWORD which);
 __declspec(dllimport) void WINAPI OutputDebugStringA(const char *text);
 __declspec(dllimport) HMODULE WINAPI LoadLibraryA(const char *name);
 __declspec(dllimport) BOOL WINAPI DisableThreadLibraryCalls(HMODULE m);
+void *WINAPI AddVectoredExceptionHandler(unsigned long first, void *handler);
 wchar_t *_wgetenv(const wchar_t *name);
 }
