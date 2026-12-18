@@ -281,7 +281,7 @@ extern "C" void draw_tab_bar(GuiState *gui, WT3 *window, float dt) {
         const char *lbl = tab->label;
         float sw = slot[i];
         R16t hit = {cx, g_ins.win_y + 3.0f, sw, INS_HEADER_H - 7.0f};
-        R16t tr = {cx, g_ins.win_y + 30.0f, sw, 14.0f};
+        R16t tr = {cx, g_ins.win_y + 37.0f, sw, 14.0f};
         bool active = (gui->selected_tab == i);
         bool hov = mouse_over_rect_r_local(gui, hit);
 
@@ -311,7 +311,7 @@ extern "C" void draw_tab_bar(GuiState *gui, WT3 *window, float dt) {
         } else {
             tc = ins_pal::text_tab();
         }
-        tab_icon(nvg, (int)i, cx + sw * 0.5f, g_ins.win_y + 16.0f, tc);
+        tab_icon(nvg, (int)i, cx + sw * 0.5f, g_ins.win_y + 22.0f, tc);
         nvg_FontSize(nvg, 10.5f);
         nvg_FillColor(nvg, (V4t *)&tc);
         draw_text(window, tr, 1, 0, (void *)lbl);
@@ -836,32 +836,31 @@ extern "C" void draw_gui_frame(GuiState *gui, GWin *window, void *mgr, void *pro
     ins_ring(nvg, g_ins.win_x, g_ins.win_y, g_ins.win_w, g_ins.win_h, 5.0f,
              ins_pal::border_dark(), ins_pal::border_light(), ins_pal::window_bg());
 
-    // Header brand title: "Starline ( [Avatar] username )"
-    nvg_FontSize(nvg, 14.0f);
+    // Header title area: 115x70 box at the top-left, brand text centred in it
+    nvg_FontSize(nvg, 15.0f);
     set_draw_color(window, 1);
     const char *brand = "starline";
-    float bw = nvg_text_bounds(nvg, 0.0f, 0.0f, brand, 0, 0);
     InsCol c_title = ins_col(226, 226, 236, 255);
     nvg_FillColor(nvg, (V4t *)&c_title);
-    draw_text((WT3 *)window, R16t{g_ins.win_x + 12.0f, g_ins.win_y + 3.0f, bw + 4.0f, 22.0f}, 0, 1, (void *)brand);
+    draw_text((WT3 *)window, R16t{g_ins.win_x, g_ins.win_y, INS_TITLE_W, INS_HEADER_H}, 1, 1, (void *)brand);
 
     const char *uname = Starline_GetSessionUsername();
     if (!uname || !uname[0]) uname = "user";
 
-    float hx = g_ins.win_x + 12.0f + ins_floorf(bw + 0.5f) + 6.0f;
+    float hx = g_ins.win_x + INS_TITLE_W + 8.0f;
     nvg_FontSize(nvg, 12.0f);
     set_draw_color(window, 0);
     InsCol c_dim = ins_pal::text_dim();
     nvg_FillColor(nvg, (V4t *)&c_dim);
     float lp_w = nvg_text_bounds(nvg, 0.0f, 0.0f, "(", 0, 0);
-    draw_text((WT3 *)window, R16t{hx, g_ins.win_y + 3.0f, lp_w + 2.0f, 22.0f}, 0, 0, (void *)"(");
+    draw_text((WT3 *)window, R16t{hx, g_ins.win_y, lp_w + 2.0f, INS_HEADER_H}, 0, 0, (void *)"(");
     hx += lp_w + 3.0f;
 
     // 16x16 circular user avatar (hot-reloaded from injector)
     const float av_sz = 16.0f;
     const float av_r = av_sz * 0.5f;
     const float av_x = ins_floorf(hx);
-    const float av_y = ins_floorf(g_ins.win_y + 6.0f);
+    const float av_y = ins_floorf(g_ins.win_y + (INS_HEADER_H - av_sz) * 0.5f);
     InsCol av_acc = ins_accent_at(gui, av_x + av_r, av_y + av_r);
     int av_img = ins_get_avatar_image(nvg, window->t);
     if (av_img > 0) {
@@ -895,15 +894,15 @@ extern "C" void draw_gui_frame(GuiState *gui, GWin *window, void *mgr, void *pro
     if (uw > 96.0f) uw = 96.0f;
     InsCol c_user = ins_col(196, 196, 208, 255);
     nvg_FillColor(nvg, (V4t *)&c_user);
-    draw_text((WT3 *)window, R16t{hx, g_ins.win_y + 3.0f, uw + 2.0f, 22.0f}, 0, 0, (void *)uname);
+    draw_text((WT3 *)window, R16t{hx, g_ins.win_y, uw + 2.0f, INS_HEADER_H}, 0, 0, (void *)uname);
     hx += uw + 3.0f;
 
     nvg_FillColor(nvg, (V4t *)&c_dim);
-    draw_text((WT3 *)window, R16t{hx, g_ins.win_y + 3.0f, 10.0f, 22.0f}, 0, 0, (void *)")");
+    draw_text((WT3 *)window, R16t{hx, g_ins.win_y, 10.0f, INS_HEADER_H}, 0, 0, (void *)")");
 
     // Header top-right tabs & full-width 1px separator line (adapts to multi-color gradient)
     draw_tab_bar(gui, (WT3 *)window, dt);
-    ins_accent_line(nvg, g_ins.win_x + 6.0f, g_ins.win_y + 28.0f, g_ins.win_w - 12.0f, 1.0f, 0.95f);
+    ins_accent_line(nvg, g_ins.win_x + 4.0f, g_ins.win_y + INS_HEADER_H - 1.0f, g_ins.win_w - 8.0f, 1.0f, 0.95f);
 
 
     // Active tab page content + smooth tab transition animation
