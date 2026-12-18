@@ -6,6 +6,7 @@ extern "C" JIds *java_natives_world_cached_jni_ids;
 extern "C" unsigned char java_natives_frame_client_shutting_down_natives_check;   // set by the unload sequence: every entry below is inert once it is 1
 extern "C" void starline_logf(const char *fmt, ...);
 extern "C" unsigned char gui_gui_open;
+extern "C" int gui_toggle_key;                  // ClickGUI bind (default INSERT = 0x5e)
 struct Rot { float yaw, pitch; };
 FN(unsigned char, is_silent_rotation_active, ());
 FN(double, time_now, ());
@@ -184,11 +185,18 @@ extern "C" void hook_update_entities(JNIEnv *env, jclass, void *receiver) {
     ctx.in_game = ptr_to_gui_module_descriptor[0x14] ? 0 : is_in_game(&jvm, minecraft);
     *(int *)&ctx.padding_41[0] = 0;
     ctx.padding_44 = 0;
+    // Open the ClickGUI once as soon as the client is in a world after injection.
+    static unsigned char auto_open_gui_done;
+    if (!auto_open_gui_done) {
+        auto_open_gui_done = 1;
+        if (!gui_gui_open)
+            queue_module_toggle(ctx.module_manager, ptr_to_gui_module_descriptor, 1);
+    }
     // Fallback for launchers that replace the native window procedure after we
-    // subclass it. The game's key-state table still carries the RSHIFT state,
+    // subclass it. The game's key-state table still carries the bound key's state,
     // so use its rising edge to toggle ClickGUI from the tick path.
     static unsigned char rshift_was_down;
-    unsigned char rshift_down = ctx.key_state_table && (((unsigned char *)ctx.key_state_table)[0x63] & 1);
+    unsigned char rshift_down = ctx.key_state_table && (((unsigned char *)ctx.key_state_table)[gui_toggle_key & 0xff] & 1);
     if (input_game_s_original_window_procedure) {
         // The window procedure already delivered this key to on_input_event.
         // Keep the fallback edge state in sync but never toggle a second time.

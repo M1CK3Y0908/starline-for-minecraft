@@ -228,16 +228,7 @@ static bool announced(Module *module) {
 extern "C" void notifications_module_toggled_gui(ToggleEvt *h) {
     Module *module = h->mod;
     if ((void *)module == gui_module_descriptor) {
-        if (!h->on) {
-            return;
-        }
-        unsigned char expected = 0;
-        if (!__atomic_compare_exchange_n(&notifications_gui_hint_shown, &expected, 1, false, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST))
-            return;
-        char buf[128];
-        log_fmt(buf, sizeof(buf) - 1, str_press_s_to_open_gui, mouse_button_name(ptr_to_gui_module_descriptor[0x1c / 4]));
-        Starline_PushNotification(STARLINE_NOTE_INFO, "STARLINE", buf, 5.0f);
-        return;
+        return;                                     // no "press X to open" hint for the ClickGUI module
     }
     if (!announced(module)) return;
     Recent *recent = h->on ? &notifications_last_enabled : &notifications_last_disabled;
@@ -258,16 +249,6 @@ extern "C" void notifications_tick_age_messages(TickHook *hook) {
         notifications_last_enabled.count = 0;
         notifications_last_disabled.count = 0;
         return;
-    }
-
-    if (notifications_hint_done == 0) {
-        notifications_hint_done = 1;
-        unsigned char expected = 0;
-        if (__atomic_compare_exchange_n(&notifications_gui_hint_shown, &expected, 1, false, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST)) {
-            char buf[128];
-            log_fmt(buf, sizeof(buf) - 1, str_press_s_to_open_gui, mouse_button_name(ptr_to_gui_module_descriptor[0x1c / 4]));
-            Starline_PushNotification(STARLINE_NOTE_INFO, "STARLINE", buf, 5.0f);
-        }
     }
 
     if (notifications_last_enabled.count) {

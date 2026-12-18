@@ -532,7 +532,7 @@ void StarlineWindow::onInjectClicked() {
             m_isInjecting.store(false);
             if (injectOk) {
                 m_injected = true;
-                setInjectProgress(100, "★ Starline 注入成功！请切换回游戏按 RightShift 打开菜单");
+                setInjectProgress(100, "★ Starline 注入成功！请切换回游戏按 Insert 打开菜单");
                 appendLog("SUCCESS", "Starline 注入成功！模块已在游戏进程中激活运行", "#10B981");
                 m_btnInject->setEnabled(false);
                 m_btnInject->setText("✔ 已注入到当前游戏 (INJECTED)");
