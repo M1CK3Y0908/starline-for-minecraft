@@ -261,7 +261,7 @@ static void list_draw_stat_card(void *window, void *nvg, float x, float y, float
     ins_fill_rect(nvg, x, y, w, h, ins_pal::group_dark(), 2.0f);
     ins_stroke_rect(nvg, x, y, w, h, ins_col(28, 28, 32, 255), 1.0f, 2.0f);
 
-    nvg_FontSize(nvg, 10.5f);
+    nvg_FontSize(nvg, 12.5f);
     set_draw_color(window, 0);
     InsCol lc = ins_pal::text_dim();
     nvg_FillColor(nvg, &lc);
@@ -339,7 +339,7 @@ extern "C" void ins_draw_list_page(GuiState *gui, void *window_ptr, float dt) {
         g_list.focus = LIST_FOCUS_SEARCH;
         clicked_any_input = true;
     }
-    nvg_FontSize(nvg, 11.5f);
+    nvg_FontSize(nvg, 13.5f);
     set_draw_color(window, 0);
     {
         char sdisp[40];
@@ -384,7 +384,7 @@ extern "C" void ins_draw_list_page(GuiState *gui, void *window_ptr, float dt) {
         g_list.scroll = ins_clampf(g_list.scroll + wheel, 0.0f, g_list.scroll_max);
     }
 
-    const float row_h = 20.0f;
+    const float row_h = 22.0f;
     float total_h = (float)filt_n * row_h + 4.0f;
     g_list.scroll_max = ins_maxf(0.0f, total_h - list_h);
     g_list.scroll = ins_clampf(g_list.scroll, 0.0f, g_list.scroll_max);
@@ -398,7 +398,7 @@ extern "C" void ins_draw_list_page(GuiState *gui, void *window_ptr, float dt) {
 
     bool mouse_in_list = ins_pt_in(gui->mouse_scene.x, gui->mouse_scene.y, list_box);
     if (filt_n == 0) {
-        nvg_FontSize(nvg, 11.5f);
+        nvg_FontSize(nvg, 13.5f);
         InsCol dc = ins_pal::text_dim();
         nvg_FillColor(nvg, &dc);
         draw_text(window, InsRect{ix, list_top + list_h * 0.5f - 10.0f, iw, 20.0f}, 1, 0,
@@ -456,14 +456,14 @@ extern "C" void ins_draw_list_page(GuiState *gui, void *window_ptr, float dt) {
 
             float tag_w = 0.0f;
             if (rtag[0]) {
-                nvg_FontSize(nvg, 10.5f);
+                nvg_FontSize(nvg, 12.5f);
                 set_draw_color(window, 0);
                 tag_w = nvg_text_bounds(nvg, 0.0f, 0.0f, rtag, 0, 0) + 6.0f;
                 nvg_FillColor(nvg, &rcol);
                 draw_text(window, InsRect{rr.x + rr.w - tag_w - 3.0f, rr.y, tag_w, rr.h}, 2, 0, rtag);
             }
 
-            nvg_FontSize(nvg, 12.0f);
+            nvg_FontSize(nvg, 14.0f);
             set_draw_color(window, 0);
             InsCol nc = sel ? ins_sel_text_for(row_acc) : (hov ? ins_pal::text_hover() : ins_pal::text());
             nvg_FillColor(nvg, &nc);
@@ -503,7 +503,7 @@ extern "C" void ins_draw_list_page(GuiState *gui, void *window_ptr, float dt) {
 
     nvg_Save(nvg);
     nvg_Scissor(nvg, akr.x + 4.0f, akr.y, akr.w - 8.0f, akr.h);
-    nvg_FontSize(nvg, 11.0f);
+    nvg_FontSize(nvg, 13.0f);
     set_draw_color(window, 0);
     if (g_list.apikey_buf[0]) {
         char kdisp[112];
@@ -552,7 +552,7 @@ extern "C" void ins_draw_list_page(GuiState *gui, void *window_ptr, float dt) {
 
     // 2) Selected Player Header & Actions
     if (!g_list.selected_name[0]) {
-        nvg_FontSize(nvg, 12.0f);
+        nvg_FontSize(nvg, 14.0f);
         InsCol dc = ins_pal::text_dim();
         nvg_FillColor(nvg, &dc);
         draw_text(window, InsRect{rix, cy + 70.0f, riw, 20.0f}, 1, 0, "Select a player from the list");
@@ -569,7 +569,7 @@ extern "C" void ins_draw_list_page(GuiState *gui, void *window_ptr, float dt) {
         if (has_cache && stats.status == HSTATS_OK && stats.rank[0] && libc_strcmp(stats.rank, "NON") != 0) {
             char rbuf[28];
             libc_snprintf(rbuf, sizeof(rbuf), "[%s]", stats.rank);
-            nvg_FontSize(nvg, 11.5f);
+            nvg_FontSize(nvg, 13.5f);
             set_draw_color(window, 1);
             float rw = nvg_text_bounds(nvg, 0.0f, 0.0f, rbuf, 0, 0);
             InsCol rc = list_col_rank(stats.rank);
@@ -581,7 +581,7 @@ extern "C" void ins_draw_list_page(GuiState *gui, void *window_ptr, float dt) {
         const char *dname = (has_cache && stats.status == HSTATS_OK && stats.display_name[0])
                                 ? stats.display_name
                                 : g_list.selected_name;
-        nvg_FontSize(nvg, 13.5f);
+        nvg_FontSize(nvg, 15.5f);
         set_draw_color(window, 1);
         InsCol nc = ins_pal::text_active();
         nvg_FillColor(nvg, &nc);
@@ -598,7 +598,7 @@ extern "C" void ins_draw_list_page(GuiState *gui, void *window_ptr, float dt) {
             else if (pl.ping > 0) libc_snprintf(sub, sizeof(sub), "%dms", pl.ping);
         }
         if (sub[0]) {
-            nvg_FontSize(nvg, 11.0f);
+            nvg_FontSize(nvg, 13.0f);
             InsCol sc = ins_pal::text_dim();
             nvg_FillColor(nvg, &sc);
             draw_text(window, InsRect{rix + riw - 86.0f, cy + 1.0f, 86.0f, 16.0f}, 2, 0, sub);
@@ -650,7 +650,7 @@ extern "C" void ins_draw_list_page(GuiState *gui, void *window_ptr, float dt) {
         if (list_clicked(gui, tr)) {
             g_list.mode_tab = m;
         }
-        nvg_FontSize(nvg, 11.5f);
+        nvg_FontSize(nvg, 13.5f);
         set_draw_color(window, act ? 1 : 0);
         InsCol tc = act ? ins_pal::text_active() : (hov ? ins_pal::text_hover() : ins_pal::text_dim());
         nvg_FillColor(nvg, &tc);
@@ -662,7 +662,7 @@ extern "C" void ins_draw_list_page(GuiState *gui, void *window_ptr, float dt) {
     // 4) Stats Body Area
     float avail_h = (top_y + box_h) - cy - 10.0f;
     if (!has_cache || stats.status == HSTATS_IDLE) {
-        nvg_FontSize(nvg, 11.5f);
+        nvg_FontSize(nvg, 13.5f);
         InsCol dc = ins_pal::text_dim();
         nvg_FillColor(nvg, &dc);
         draw_text(window, InsRect{rix, cy + avail_h * 0.42f, riw, 20.0f}, 1, 0,
@@ -670,20 +670,20 @@ extern "C" void ins_draw_list_page(GuiState *gui, void *window_ptr, float dt) {
         return;
     }
     if (stats.status == HSTATS_LOADING) {
-        nvg_FontSize(nvg, 12.0f);
+        nvg_FontSize(nvg, 14.0f);
         nvg_FillColor(nvg, &accent);
         draw_text(window, InsRect{rix, cy + avail_h * 0.42f, riw, 20.0f}, 1, 0, "Querying api.hypixel.net...");
         return;
     }
     if (stats.status == HSTATS_NICKED) {
-        nvg_FontSize(nvg, 12.0f);
+        nvg_FontSize(nvg, 14.0f);
         InsCol wc = ins_col(242, 196, 84, 255);
         nvg_FillColor(nvg, &wc);
         draw_text(window, InsRect{rix, cy + avail_h * 0.42f, riw, 20.0f}, 1, 0, "Not found on Hypixel (likely nicked)");
         return;
     }
     if (stats.status == HSTATS_ERROR) {
-        nvg_FontSize(nvg, 11.5f);
+        nvg_FontSize(nvg, 13.5f);
         InsCol ec = ins_pal::danger();
         nvg_FillColor(nvg, &ec);
         draw_text(window, InsRect{rix, cy + avail_h * 0.42f, riw, 20.0f}, 1, 0,

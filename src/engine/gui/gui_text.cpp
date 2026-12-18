@@ -25,10 +25,10 @@ FN(float, draw_text, (void *window, R16c r, int a, int b, void *x));
 // Insomnia section header: subtle title + thin 1px separator line
 extern "C" float draw_section_label(const void *src, void **window, void *other_object) {
     void *nvg = window[0];
-    R16c r = add_cell(src, 18.0f);
+    R16c r = add_cell(src, 20.0f);
     InsCol c = ins_pal::text_group();
     nvg_FillColor(nvg, (V4 *)&c);
-    nvg_FontSize(nvg, 12.0f);
+    nvg_FontSize(nvg, 14.0f);
     R16c tr = {r.x, r.y + 1.0f, r.w, 13.0f};
     float end_x = draw_text(window, tr, 0, 1, other_object);
     if (ins_accent_is_gradient()) {
@@ -155,7 +155,7 @@ FN(const char *, mouse_button_name, (int key));
 extern "C" void draw_module_description(GuiState *gui, WT2 *window, void *cbArg, void *target, int key, unsigned char *hold, const R16c *r) {
     void *nvg = window->ig;
     InsCol accent = ins_accent_at(gui, r->x + r->w * 0.5f, r->y + r->h * 0.5f);
-    nvg_FontSize(nvg, 11.5f);
+    nvg_FontSize(nvg, 13.5f);
     set_draw_color(window, 0);
 
     bool capturing = drag_owner_is(gui, target);
@@ -196,7 +196,7 @@ extern "C" void draw_module_description(GuiState *gui, WT2 *window, void *cbArg,
 // ---- row layout: label on the left, square on/off box on the right ----
 extern "C" bool draw_toggle_row(GuiState *gui, WT2 *window, const char *label, Anim *an, unsigned char *val) {
     void *nvg = window->ig;
-    R16c r = add_cell(gui, 21.0f);
+    R16c r = add_cell(gui, 24.0f);
     bool hov = mouse_over_rect_r(gui, &r);
     bool clicked = clicked_inside_r_frame(gui, r);
     if (clicked) *val ^= 1;
@@ -214,7 +214,7 @@ extern "C" bool draw_toggle_row(GuiState *gui, WT2 *window, const char *label, A
     float by = r.y + ins_floorf((r.h - 14.0f) * 0.5f);
     ins_checkbox_box_anim(nvg, r.x + r.w - 14.0f, by, anim_pos, hov, ins_accent(gui));
 
-    nvg_FontSize(nvg, 12.5f);
+    nvg_FontSize(nvg, 14.5f);
     InsCol tc = on ? ins_pal::text_active() : (hov ? ins_pal::text_hover() : ins_pal::text());
     nvg_FillColor(nvg, (V4 *)&tc);
     R16c lr = {r.x, r.y, ins_maxf(10.0f, r.w - 20.0f), r.h};
@@ -235,7 +235,7 @@ extern "C" char value_label_buffer[];
 extern "C" unsigned char draw_slider_row(GuiState *gui, WT2 *window, const char *label, const char *fmt, SAnim *active, float lo, float hi,
                                          float step, float scale, float *val) {
     void *nvg = window->ig;
-    R16c r = add_cell(gui, 33.0f);
+    R16c r = add_cell(gui, 36.0f);
 
     // Value text: formatted, or the in-place edit buffer while Ctrl+click typing
     bool typing = dragged_item_is(gui, val);
@@ -251,11 +251,11 @@ extern "C" unsigned char draw_slider_row(GuiState *gui, WT2 *window, const char 
     R16c hit = {r.x, r.y + 13.0f, r.w, 15.0f};
     bool hov = mouse_over_rect_r(gui, &hit) || (active->active != 0);
 
-    nvg_FontSize(nvg, 12.5f);
+    nvg_FontSize(nvg, 14.5f);
     InsCol lc = ins_pal::text();
     nvg_FillColor(nvg, (V4 *)&lc);
     draw_text(window, R16c{r.x, r.y, ins_maxf(10.0f, r.w * 0.60f), 15.0f}, 0, 0, (void *)label);
-    nvg_FontSize(nvg, 12.0f);
+    nvg_FontSize(nvg, 14.0f);
     InsCol vc = typing ? ins_pal::text_active() : (hov ? ins_pal::text_hover() : ins_pal::text_dim());
     nvg_FillColor(nvg, (V4 *)&vc);
     draw_text(window, R16c{r.x + r.w * 0.45f, r.y, r.w * 0.55f, 15.0f}, 2, 0, (void *)text);

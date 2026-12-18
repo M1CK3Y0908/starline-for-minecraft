@@ -96,10 +96,10 @@ extern "C" bool draw_range_slider_row(GuiState *gui, GW14 *window, const char *l
                                       float hi, float step, float scale, float *vlo, float *vhi) {
     (void)fmt;
     void *nvg = window->ig;
-    R16g r = add_cell(gui, 28.0f);
+    R16g r = add_cell(gui, 30.0f);
 
     // Label on top
-    nvg_FontSize(nvg, 12.5f);
+    nvg_FontSize(nvg, 14.5f);
     InsCol lc = ins_pal::text();
     nvg_FillColor(nvg, (V4g *)&lc);
     draw_text(window, R16g{r.x, r.y, r.w, 14.0f}, 0, 0, label);
@@ -156,7 +156,7 @@ extern "C" bool draw_range_slider_row(GuiState *gui, GW14 *window, const char *l
         text = range_label_buffer;
     }
 
-    nvg_FontSize(nvg, 11.5f);
+    nvg_FontSize(nvg, 13.5f);
     R16g tr = {track.x, track.y - 2.0f, track.w, track.h + 3.0f};
     InsCol sh = ins_col(0, 0, 0, 220);
     nvg_FillColor(nvg, (V4g *)&sh);
@@ -188,10 +188,10 @@ extern "C" unsigned char draw_dropdown_row(GuiState *gui, GW14 *window, const ch
     dd->h = 34.0f;
     dd->open = 0;
 
-    R16g r = add_cell(gui, 34.0f);
+    R16g r = add_cell(gui, 36.0f);
 
     // Label line above
-    nvg_FontSize(nvg, 12.5f);
+    nvg_FontSize(nvg, 14.5f);
     InsCol lc = ins_pal::text();
     nvg_FillColor(nvg, (V4g *)&lc);
     draw_text(window, R16g{r.x, r.y, r.w, 14.0f}, 0, 0, label);
@@ -254,7 +254,7 @@ extern "C" unsigned char draw_dropdown_row(GuiState *gui, GW14 *window, const ch
     if (!n) return cleared ? 1 : 0;
     if ((unsigned)s >= n) s = 0;
 
-    nvg_FontSize(nvg, 12.5f);
+    nvg_FontSize(nvg, 14.5f);
     InsCol tc = (opt && s == 0) ? (hov ? ins_pal::text_hover() : ins_pal::text_dim())
                                 : (hov ? ins_pal::text_hover() : ins_pal::text());
     nvg_FillColor(nvg, (V4g *)&tc);

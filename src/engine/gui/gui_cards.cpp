@@ -155,7 +155,7 @@ extern "C" void draw_module_cards(GuiState *gui, WinA *window, Mgr2 *mgr, unsign
     const float lbody_y = top_y + 26.0f;
     const float lbody_w = left_w - 6.0f;
     const float lbody_h = box_h - 29.0f;
-    const float row_h = 26.0f;
+    const float row_h = 28.0f;
     const float top_pad = 5.0f;
     const float bot_pad = 6.0f;
     float total_left_h = top_pad + (float)vis_count * row_h + bot_pad;
@@ -267,7 +267,7 @@ extern "C" void draw_module_cards(GuiState *gui, WinA *window, Mgr2 *mgr, unsign
                 ins_fill_rect(nvg, hr.x, hr.y, hr.w, hr.h, ins_pal::group_dark(), 2.0f);
                 ins_stroke_rect(nvg, hr.x, hr.y, hr.w, hr.h, ins_col(52, 52, 62, 255), 1.0f, 2.0f);
             }
-            nvg_FontSize(nvg, 10.5f);
+            nvg_FontSize(nvg, 12.5f);
             InsCol hc = is_hidden ? hacc : (hhov ? ins_pal::text_hover() : ins_pal::text_dim());
             nvg_FillColor(nvg, (V4f *)&hc);
             draw_text(window, R16f{hr.x, hr.y - 0.5f, hr.w, hr.h}, 1, is_hidden ? 1 : 0, "hide");
@@ -290,7 +290,7 @@ extern "C" void draw_module_cards(GuiState *gui, WinA *window, Mgr2 *mgr, unsign
         float target_on = (can_toggle ? enabled : is_sel) ? 1.0f : 0.0f;
         manim[0] = ins_ease_dt(ins_clampf(manim[0], 0.0f, 1.0f), target_on, dt, 18.0f);
 
-        nvg_FontSize(nvg, 12.5f);
+        nvg_FontSize(nvg, 14.5f);
         InsCol nc = (can_toggle ? enabled : is_sel)
                         ? ins_pal::text_active()
                         : (thov ? ins_pal::text_hover() : ins_pal::text());
@@ -384,16 +384,16 @@ extern "C" void draw_module_cards(GuiState *gui, WinA *window, Mgr2 *mgr, unsign
     if (selected) {
         // Optional dim description at top of module settings
         if (selected->desc && selected->desc[0]) {
-            R16f dr = add_cell(gui, 15.0f);
-            nvg_FontSize(nvg, 11.5f);
+            R16f dr = add_cell(gui, 17.0f);
+            nvg_FontSize(nvg, 13.5f);
             InsCol dc = ins_pal::text_dim();
             nvg_FillColor(nvg, (V4f *)&dc);
             draw_text(window, dr, 0, 0, selected->desc);
         }
         // Keybind + Hold row for bindable modules
         if (!(selected->flags & 1)) {
-            R16f kr = add_cell(gui, 18.0f);
-            nvg_FontSize(nvg, 12.5f);
+            R16f kr = add_cell(gui, 20.0f);
+            nvg_FontSize(nvg, 14.5f);
             InsCol lc = ins_pal::text();
             nvg_FillColor(nvg, (V4f *)&lc);
             draw_text(window, kr, 0, 0, "keybind");
@@ -404,8 +404,8 @@ extern "C" void draw_module_cards(GuiState *gui, WinA *window, Mgr2 *mgr, unsign
         if (selected->settings) {
             selected->settings(gui, window);
         } else {
-            R16f er = add_cell(gui, 22.0f);
-            nvg_FontSize(nvg, 12.5f);
+            R16f er = add_cell(gui, 24.0f);
+            nvg_FontSize(nvg, 14.5f);
             InsCol ec = ins_pal::text_dim();
             nvg_FillColor(nvg, (V4f *)&ec);
             draw_text(window, er, 1, 0, "no configurable settings");

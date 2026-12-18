@@ -2135,7 +2135,7 @@ static void pv_layer_pill(GuiState *gui, void *window, const char *label, InsRec
     nvg_FillColor(nvg, &dot_c);
     nvg_Fill(nvg);
 
-    nvg_FontSize(nvg, 10.5f);
+    nvg_FontSize(nvg, 12.5f);
     InsCol tc = (enabled || selected_pop) ? ins_pal::text_active() : (hov ? ins_pal::text_hover() : ins_pal::text_dim());
     nvg_FillColor(nvg, &tc);
     draw_text(window, InsRect{r.x + 10.0f, r.y - 0.5f, r.w - 11.0f, r.h}, 1, selected_pop ? 1 : 0, label);
@@ -2174,7 +2174,7 @@ extern "C" void gui_preview_draw_embedded(GuiState *gui, void *window, void *mgr
     PvMod *pmod = (PvMod *)mod;
     PvMgr *pmgr = (PvMgr *)mgr;
     if (!(pmod->flags & 1)) {
-        nvg_FontSize(nvg, 11.5f);
+        nvg_FontSize(nvg, 13.5f);
         InsCol kc = ins_pal::text_dim();
         nvg_FillColor(nvg, &kc);
         draw_text(window, InsRect{ix + 2.0f, ty, 32.0f, top_h}, 0, 0, "bind");
@@ -2195,7 +2195,7 @@ extern "C" void gui_preview_draw_embedded(GuiState *gui, void *window, void *mgr
         ins_stroke_rect(nvg, flt_r.x, flt_r.y, flt_r.w, flt_r.h, flt_hov ? ins_col(58, 58, 68, 255) : ins_col(34, 34, 42, 255), 1.0f, 3.0f);
     }
     ins_gear_icon(nvg, flt_r.x + 2.0f, flt_r.y + 1.0f, flt_open, flt_hov, facc);
-    nvg_FontSize(nvg, 10.5f);
+    nvg_FontSize(nvg, 12.5f);
     InsCol ftc = flt_open ? ins_pal::text_active() : (flt_hov ? ins_pal::text_hover() : ins_pal::text_dim());
     nvg_FillColor(nvg, &ftc);
     draw_text(window, InsRect{flt_r.x + 16.0f, flt_r.y - 0.5f, flt_r.w - 18.0f, flt_r.h}, 1, flt_open ? 1 : 0, "filter");
@@ -2786,7 +2786,7 @@ extern "C" void gui_preview_draw_embedded(GuiState *gui, void *window, void *mgr
         InsRect br = {scx - 66.0f, stage.y + 6.0f, 132.0f, 17.0f};
         ins_fill_rect(nvg, br.x, br.y, br.w, br.h, ins_col(12, 12, 16, 232), 3.0f);
         ins_stroke_rect(nvg, br.x, br.y, br.w, br.h, InsCol{acc.r, acc.g, acc.b, 0.78f}, 1.0f, 3.0f);
-        nvg_FontSize(nvg, 10.0f);
+        nvg_FontSize(nvg, 12.0f);
         InsCol bc = ins_pal::text_active();
         nvg_FillColor(nvg, &bc);
         draw_text(window, InsRect{br.x, br.y - 0.5f, br.w, br.h}, 1, 1, drag_badge);
@@ -2866,7 +2866,7 @@ static bool pv_pop_toggle(PopCtx &p, const char *label, unsigned char *val) {
         set_profile_dirty(1);
         changed = true;
     }
-    nvg_FontSize(p.nvg, 11.5f);
+    nvg_FontSize(p.nvg, 13.5f);
     InsCol tc = on ? ins_pal::text_active() : (hov ? ins_pal::text_hover() : ins_pal::text_dim());
     nvg_FillColor(p.nvg, &tc);
     draw_text(p.window, InsRect{r.x, r.y, r.w - 30.0f, r.h}, 0, 0, label);
@@ -2896,7 +2896,7 @@ static bool pv_pop_color(PopCtx &p, const char *label, Color3Prev *col, bool dim
     bool hov = p.interactive && !dim && ins_pt_in(p.mx, p.my, r);
     bool clicked = false;
 
-    nvg_FontSize(p.nvg, 11.5f);
+    nvg_FontSize(p.nvg, 13.5f);
     InsCol tc = dim ? ins_col(84, 84, 92, 255) : (hov ? ins_pal::text_hover() : ins_pal::text());
     nvg_FillColor(p.nvg, &tc);
     draw_text(p.window, InsRect{r.x, r.y, r.w - 32.0f, r.h}, 0, 0, label);
@@ -2952,7 +2952,7 @@ static bool pv_pop_slider(PopCtx &p, const char *label, float *val, float lo, fl
 
     char vbuf[24];
     libc_snprintf(vbuf, sizeof(vbuf), fmt, *val);
-    nvg_FontSize(p.nvg, 11.0f);
+    nvg_FontSize(p.nvg, 13.0f);
     InsCol lc = (hov || dragging) ? ins_pal::text_active() : ins_pal::text();
     nvg_FillColor(p.nvg, &lc);
     draw_text(p.window, InsRect{lbl_r.x, lbl_r.y, lbl_r.w - 42.0f, lbl_r.h}, 0, 0, label);
@@ -2973,7 +2973,7 @@ static bool pv_pop_slider(PopCtx &p, const char *label, float *val, float lo, fl
 
 static bool pv_pop_seg(PopCtx &p, const char *label, unsigned *val, const char *const *items, unsigned count) {
     if (label && label[0]) {
-        nvg_FontSize(p.nvg, 11.0f);
+        nvg_FontSize(p.nvg, 13.0f);
         InsCol lc = ins_pal::text_dim();
         nvg_FillColor(p.nvg, &lc);
         draw_text(p.window, InsRect{p.x, p.y, p.w, 12.0f}, 0, 0, label);
@@ -3002,7 +3002,7 @@ static bool pv_pop_seg(PopCtx &p, const char *label, unsigned *val, const char *
             ins_fill_rect(p.nvg, br.x, br.y, br.w, br.h, hov ? ins_col(28, 28, 34, 240) : ins_col(16, 16, 20, 240), 2.5f);
             ins_stroke_rect(p.nvg, br.x, br.y, br.w, br.h, hov ? ins_col(58, 58, 68, 255) : ins_col(32, 32, 40, 255), 1.0f, 2.5f);
         }
-        nvg_FontSize(p.nvg, 10.5f);
+        nvg_FontSize(p.nvg, 12.5f);
         InsCol tc = sel ? ins_pal::text_active() : (hov ? ins_pal::text_hover() : ins_pal::text_dim());
         nvg_FillColor(p.nvg, &tc);
         draw_text(p.window, InsRect{br.x, br.y - 0.5f, br.w, br.h}, 1, sel ? 1 : 0, items[i]);
@@ -3027,7 +3027,7 @@ static bool pv_pop_button(PopCtx &p, const char *label) {
     }
     ins_fill_rect(p.nvg, br.x, br.y, br.w, br.h, hov ? ins_col(30, 30, 38, 245) : ins_col(18, 18, 22, 240), 3.0f);
     ins_stroke_rect(p.nvg, br.x, br.y, br.w, br.h, hov ? InsCol{p.acc.r, p.acc.g, p.acc.b, 0.80f} : ins_col(38, 38, 46, 255), 1.0f, 3.0f);
-    nvg_FontSize(p.nvg, 10.5f);
+    nvg_FontSize(p.nvg, 12.5f);
     InsCol tc = hov ? ins_pal::text_hover() : ins_pal::text();
     nvg_FillColor(p.nvg, &tc);
     draw_text(p.window, InsRect{br.x, br.y - 0.5f, br.w, br.h}, 1, 0, label);
@@ -3059,7 +3059,7 @@ static void pv_pop_toggle_pair(PopCtx &p, const char *l1, unsigned char *v1, con
             ins_fill_rect(p.nvg, br.x, br.y, br.w, br.h, hov ? ins_col(26, 26, 32, 240) : ins_col(16, 16, 20, 240), 2.5f);
             ins_stroke_rect(p.nvg, br.x, br.y, br.w, br.h, hov ? ins_col(54, 54, 64, 255) : ins_col(32, 32, 40, 255), 1.0f, 2.5f);
         }
-        nvg_FontSize(p.nvg, 10.0f);
+        nvg_FontSize(p.nvg, 12.0f);
         InsCol tc = on ? ins_pal::text_active() : (hov ? ins_pal::text_hover() : ins_pal::text_dim());
         nvg_FillColor(p.nvg, &tc);
         draw_text(p.window, InsRect{br.x, br.y - 0.5f, br.w, br.h}, 1, on ? 1 : 0, lbls[i]);
@@ -3090,7 +3090,7 @@ static void pv_pop_toggle_color(PopCtx &p, const char *label, unsigned char *val
         set_profile_dirty(1);
     }
 
-    nvg_FontSize(p.nvg, 11.5f);
+    nvg_FontSize(p.nvg, 13.5f);
     InsCol tc = on ? ins_pal::text_active() : (hov_tg ? ins_pal::text() : ins_pal::text_dim());
     nvg_FillColor(p.nvg, &tc);
     draw_text(p.window, tr, 0, 0, label);
@@ -3209,7 +3209,7 @@ extern "C" void gui_preview_render_overlay(GuiState *gui, void *window, float sc
     case POP_ESP_FILTERS: title = "global filters"; break;
     }
 
-    nvg_FontSize(nvg, 11.5f);
+    nvg_FontSize(nvg, 13.5f);
     InsCol tc = ins_pal::text_active();
     nvg_FillColor(nvg, &tc);
     draw_text(window, InsRect{px + 10.0f, py + 6.0f, pw - 32.0f, 16.0f}, 0, 1, title);
@@ -3217,7 +3217,7 @@ extern "C" void gui_preview_render_overlay(GuiState *gui, void *window, float sc
     InsRect xr = {px + pw - 22.0f, py + 6.0f, 16.0f, 16.0f};
     bool xhov = interactive && ins_pt_in(mx, my, xr);
     InsCol xc = xhov ? ins_pal::text_hover() : ins_pal::text_dim();
-    nvg_FontSize(nvg, 11.0f);
+    nvg_FontSize(nvg, 13.0f);
     nvg_FillColor(nvg, &xc);
     draw_text(window, xr, 1, 1, "x");
     if (xhov && fresh_click) {
@@ -3342,7 +3342,7 @@ extern "C" void gui_preview_render_overlay(GuiState *gui, void *window, float sc
         pv_pop_toggle_pair(p, "Colored", &chams_colored_setting[0x18], "Walls", &chams_through_walls_setting[0x18]);
 
         unsigned *st_ptr = (unsigned *)(chams_style_setting + 0x30);
-        nvg_FontSize(nvg, 10.5f);
+        nvg_FontSize(nvg, 12.5f);
         InsCol slc = ins_pal::text_dim();
         nvg_FillColor(nvg, &slc);
         draw_text(window, InsRect{p.x, p.y, p.w, 12.0f}, 0, 0, "Shader style");

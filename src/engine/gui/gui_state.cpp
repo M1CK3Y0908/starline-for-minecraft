@@ -250,7 +250,7 @@ static void tab_icon(void *nvg, int kind, float cx, float cy, InsCol c) {
 
 extern "C" void draw_tab_bar(GuiState *gui, WT3 *window, float dt) {
     void *nvg = window->ig;
-    nvg_FontSize(nvg, 10.5f);
+    nvg_FontSize(nvg, 12.5f);
     set_draw_color(window, 0);
 
     float tws[9];
@@ -312,7 +312,7 @@ extern "C" void draw_tab_bar(GuiState *gui, WT3 *window, float dt) {
             tc = ins_pal::text_tab();
         }
         tab_icon(nvg, (int)i, cx + sw * 0.5f, g_ins.win_y + 22.0f, tc);
-        nvg_FontSize(nvg, 10.5f);
+        nvg_FontSize(nvg, 12.5f);
         nvg_FillColor(nvg, (V4t *)&tc);
         draw_text(window, tr, 1, 0, (void *)lbl);
 
@@ -515,7 +515,7 @@ static void draw_insomnia_config_page(GuiState *gui, GWin *window, void *mgr, vo
         if (ent) {
             bool capturing = drag_owner_is(gui, ent);
             const char *kb = capturing ? "..." : (ent->key ? mouse_button_name(ent->key) : "None");
-            nvg_FontSize(nvg, 11.0f);
+            nvg_FontSize(nvg, 13.0f);
             set_draw_color(window, 0);
             float kw = nvg_text_bounds(nvg, 0.0f, 0.0f, kb, 0, 0);
             if (kw < 22.0f) kw = 22.0f;
@@ -531,7 +531,7 @@ static void draw_insomnia_config_page(GuiState *gui, GWin *window, void *mgr, vo
             name_max_w = (kr.x - row.x) - 6.0f;
         }
 
-        nvg_FontSize(nvg, 12.5f);
+        nvg_FontSize(nvg, 14.5f);
         InsCol tc = sel ? ins_sel_text_for(row_acc) : (hov ? ins_pal::text_hover() : ins_pal::text());
         nvg_FillColor(nvg, (V4t *)&tc);
         R16t nr = {row.x + 5.0f, row.y, ins_maxf(10.0f, name_max_w), row.h};
@@ -562,7 +562,7 @@ static void draw_insomnia_config_page(GuiState *gui, GWin *window, void *mgr, vo
         libc_memcpy(g_ins.cfg_name_buf, gui->edit_text, el);
         g_ins.cfg_name_buf[el] = 0;
 
-        nvg_FontSize(nvg, 12.5f);
+        nvg_FontSize(nvg, 14.5f);
         InsCol wc = ins_pal::text_active();
         nvg_FillColor(nvg, (V4t *)&wc);
         R16t ir = {tf.x + 5.0f, tf.y, tf.w - 10.0f, tf.h};
@@ -585,7 +585,7 @@ static void draw_insomnia_config_page(GuiState *gui, GWin *window, void *mgr, vo
             }
         }
     } else {
-        nvg_FontSize(nvg, 12.5f);
+        nvg_FontSize(nvg, 14.5f);
         InsCol tc = g_ins.cfg_name_buf[0] ? ins_pal::text() : ins_pal::text_dim();
         nvg_FillColor(nvg, (V4t *)&tc);
         R16t ir = {tf.x + 5.0f, tf.y, tf.w - 10.0f, tf.h};
@@ -707,8 +707,8 @@ static void draw_insomnia_config_page(GuiState *gui, GWin *window, void *mgr, vo
     pop_layout_row(gui, 1);
 
     {
-        R16t kr = add_cell(gui, 18.0f);
-        nvg_FontSize(nvg, 12.5f);
+        R16t kr = add_cell(gui, 20.0f);
+        nvg_FontSize(nvg, 14.5f);
         InsCol lc = ins_pal::text();
         nvg_FillColor(nvg, (V4t *)&lc);
         draw_text((WT3 *)window, kr, 0, 0, (void *)"keybind");

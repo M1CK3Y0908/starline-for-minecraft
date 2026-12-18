@@ -825,7 +825,7 @@ static bool irc_settings_checkbox(GuiState *gui, void *window, InsRect r, const 
     float by = r.y + ins_floorf((r.h - 14.0f) * 0.5f);
     ins_checkbox_box_anim(nvg, r.x, by, *anim, hov, accent);
 
-    nvg_FontSize(nvg, 12.0f);
+    nvg_FontSize(nvg, 14.0f);
     InsCol tc = *val ? ins_pal::text_active() : (hov ? ins_pal::text_hover() : ins_pal::text());
     nvg_FillColor(nvg, &tc);
     draw_text(window, InsRect{r.x + 20.0f, r.y, ins_maxf(10.0f, r.w - 20.0f), r.h}, 0, *val ? 1 : 0, label);
@@ -955,7 +955,7 @@ extern "C" void ins_draw_irc_page(GuiState *gui, void *window, float dt) {
     nvg_IntersectScissor(nvg, feed_rect.x + 1.0f, feed_rect.y + 1.0f, feed_rect.w - 2.0f, feed_rect.h - 2.0f);
 
     if (g_irc.msg_count == 0) {
-        nvg_FontSize(nvg, 12.0f);
+        nvg_FontSize(nvg, 14.0f);
         InsCol dc = ins_pal::text_dim();
         nvg_FillColor(nvg, &dc);
         draw_text(window, feed_rect, 1, 0,
@@ -988,7 +988,7 @@ extern "C" void ins_draw_irc_page(GuiState *gui, void *window, float dt) {
             float hy        = row.y;
 
             // Username (no role badge pill; admin = red, everyone else = #B4B4D0FF)
-            nvg_FontSize(nvg, 12.0f);
+            nvg_FontSize(nvg, 14.0f);
             set_draw_color(window, 1);
             float unw = nvg_text_bounds(nvg, 0.0f, 0.0f, m.username, 0, 0);
             float un_max = body_w - (row_hov ? 44.0f : 0.0f);
@@ -1012,7 +1012,7 @@ extern "C" void ins_draw_irc_page(GuiState *gui, void *window, float dt) {
 
             // Optional dim timestamp beside username
             if (g_irc.settings.show_timestamps && m.timestamp[0]) {
-                nvg_FontSize(nvg, 10.0f);
+                nvg_FontSize(nvg, 12.0f);
                 set_draw_color(window, 0);
                 float tsw = nvg_text_bounds(nvg, 0.0f, 0.0f, m.timestamp, 0, 0) + 2.0f;
                 InsCol tc = ins_pal::text_dim();
@@ -1048,7 +1048,7 @@ extern "C" void ins_draw_irc_page(GuiState *gui, void *window, float dt) {
 
                 ins_fill_rect(nvg, rp_btn.x, rp_btn.y, rp_btn.w, rp_btn.h, rp_hov ? ins_pal::text_hover() : ins_pal::group_dark(), 2.0f);
                 ins_stroke_rect(nvg, rp_btn.x, rp_btn.y, rp_btn.w, rp_btn.h, rp_hov ? accent : ins_col(46, 46, 54, 220), 1.0f, 2.0f);
-                nvg_FontSize(nvg, 10.0f);
+                nvg_FontSize(nvg, 12.0f);
                 InsCol rptc = rp_hov ? ins_pal::text_hover() : ins_pal::text();
                 nvg_FillColor(nvg, &rptc);
                 draw_text(window, rp_btn, 1, 0, "reply");
@@ -1076,7 +1076,7 @@ extern "C" void ins_draw_irc_page(GuiState *gui, void *window, float dt) {
             if (m.reply_user[0]) {
                 char qprefix[64];
                 libc_snprintf(qprefix, sizeof(qprefix), "reply @%s: ", m.reply_user);
-                nvg_FontSize(nvg, 10.5f);
+                nvg_FontSize(nvg, 12.5f);
                 set_draw_color(window, 0);
                 float qpw = nvg_text_bounds(nvg, 0.0f, 0.0f, qprefix, 0, 0);
                 float qmw = irc_draw_rich_inline(window, m.reply_preview, 0.0f, 0.0f, 14.0f, 10.5f, ins_pal::text_dim(), accent, false);
@@ -1143,7 +1143,7 @@ extern "C" void ins_draw_irc_page(GuiState *gui, void *window, float dt) {
         nvg_IntersectScissor(nvg, rb.x + 6.0f, rb.y, rb.w - 26.0f, rb.h);
         char rp_lbl[64];
         libc_snprintf(rp_lbl, sizeof(rp_lbl), "reply @%s: ", g_irc.reply_user);
-        nvg_FontSize(nvg, 11.0f);
+        nvg_FontSize(nvg, 13.0f);
         set_draw_color(window, 0);
         float pw = nvg_text_bounds(nvg, 0.0f, 0.0f, rp_lbl, 0, 0);
         nvg_FillColor(nvg, &accent);
@@ -1199,7 +1199,7 @@ extern "C" void ins_draw_irc_page(GuiState *gui, void *window, float dt) {
             }
         }
     } else {
-        nvg_FontSize(nvg, 11.5f);
+        nvg_FontSize(nvg, 13.5f);
         InsCol pc = ins_pal::text_dim();
         nvg_FillColor(nvg, &pc);
         draw_text(window, InsRect{inp_r.x + 6.0f, inp_r.y, inp_r.w - 12.0f, inp_r.h}, 0, 0,
@@ -1230,7 +1230,7 @@ extern "C" void ins_draw_irc_page(GuiState *gui, void *window, float dt) {
     bool at_hov = allow_hit && ins_pt_in(mx, my, at_r);
     ins_frame(nvg, at_r.x, at_r.y, at_r.w, at_r.h, at_hov || g_irc.mention_open);
     if (g_irc.mention_open) ins_stroke_rect(nvg, at_r.x, at_r.y, at_r.w, at_r.h, accent, 1.0f, 1.0f);
-    nvg_FontSize(nvg, 13.0f);
+    nvg_FontSize(nvg, 15.0f);
     InsCol atc = (at_hov || g_irc.mention_open) ? accent : ins_pal::text();
     nvg_FillColor(nvg, &atc);
     draw_text(window, at_r, 1, 1, "@");
@@ -1256,7 +1256,7 @@ extern "C" void ins_draw_irc_page(GuiState *gui, void *window, float dt) {
     } else {
         ins_frame(nvg, send_r.x, send_r.y, send_r.w, send_r.h, send_hov);
     }
-    nvg_FontSize(nvg, 11.5f);
+    nvg_FontSize(nvg, 13.5f);
     InsCol sfc = can_send ? ins_sel_text_for(send_acc) : ins_pal::text_dim();
     nvg_FillColor(nvg, &sfc);
     draw_text(window, send_r, 1, can_send ? 1 : 0, "send");
@@ -1273,7 +1273,7 @@ extern "C" void ins_draw_irc_page(GuiState *gui, void *window, float dt) {
     libc_snprintf(on_title, sizeof(on_title), "online (%d)", g_irc.user_count);
     ins_groupbox_frame(window, on_title, rx, top_y, right_w, online_box_h);
 
-    const float u_row_h = 22.0f;
+    const float u_row_h = 24.0f;
     float total_u_h = (float)g_irc.user_count * u_row_h + 6.0f;
     g_irc.user_scroll_max = ins_maxf(0.0f, total_u_h - online_list_rect.h);
     g_irc.user_scroll = ins_clampf(g_irc.user_scroll, 0.0f, g_irc.user_scroll_max);
@@ -1284,7 +1284,7 @@ extern "C" void ins_draw_irc_page(GuiState *gui, void *window, float dt) {
     nvg_Save(nvg);
     nvg_IntersectScissor(nvg, online_list_rect.x, online_list_rect.y, online_list_rect.w, online_list_rect.h);
     if (g_irc.user_count == 0) {
-        nvg_FontSize(nvg, 11.5f);
+        nvg_FontSize(nvg, 13.5f);
         InsCol dc = ins_pal::text_dim();
         nvg_FillColor(nvg, &dc);
         draw_text(window, online_list_rect, 1, 0, "no users online");
@@ -1309,7 +1309,7 @@ extern "C" void ins_draw_irc_page(GuiState *gui, void *window, float dt) {
         nvg_Fill(nvg);
 
         // Username colored by role (admin = red, everyone else = #B4B4D0FF; no role badge)
-        nvg_FontSize(nvg, 11.5f);
+        nvg_FontSize(nvg, 13.5f);
         InsCol utc = uhov ? irc_name_col_hov(u.is_admin != 0) : irc_name_col(u.is_admin != 0);
         nvg_FillColor(nvg, &utc);
         draw_text(window, InsRect{ur.x + 24.0f, ur.y, ins_maxf(10.0f, ur.w - 28.0f), ur.h}, 0, is_me ? 1 : 0, u.username);
@@ -1343,7 +1343,7 @@ extern "C" void ins_draw_irc_page(GuiState *gui, void *window, float dt) {
     cy += 19.0f;
 
     // 2. Multi-select dropdown: Notification sound trigger conditions
-    nvg_FontSize(nvg, 11.0f);
+    nvg_FontSize(nvg, 13.0f);
     InsCol slc = ins_pal::text();
     nvg_FillColor(nvg, &slc);
     draw_text(window, InsRect{sx, cy, sw, 12.0f}, 0, 0, "sound triggers");
@@ -1361,7 +1361,7 @@ extern "C" void ins_draw_irc_page(GuiState *gui, void *window, float dt) {
     format_sound_mask_summary(g_irc.settings.sound_mask, dd_sum, sizeof(dd_sum));
     nvg_Save(nvg);
     nvg_IntersectScissor(nvg, dd_r.x + 4.0f, dd_r.y, dd_r.w - 20.0f, dd_r.h);
-    nvg_FontSize(nvg, 11.0f);
+    nvg_FontSize(nvg, 13.0f);
     InsCol ddtc = (g_irc.settings.sound_mask == 0) ? ins_pal::text_dim()
                                                    : ((dd_hov || g_irc.sound_dd_open) ? ins_pal::text_hover() : ins_pal::text());
     nvg_FillColor(nvg, &ddtc);
@@ -1400,7 +1400,7 @@ extern "C" void ins_draw_irc_page(GuiState *gui, void *window, float dt) {
     cy += 21.0f;
 
     // 3. Volume Slider (0% .. 100%)
-    nvg_FontSize(nvg, 11.0f);
+    nvg_FontSize(nvg, 13.0f);
     nvg_FillColor(nvg, &slc);
     draw_text(window, InsRect{sx, cy, sw, 12.0f}, 0, 0, "alert volume");
     cy += 13.0f;
@@ -1432,7 +1432,7 @@ extern "C" void ins_draw_irc_page(GuiState *gui, void *window, float dt) {
     }
     char vbuf[16];
     libc_snprintf(vbuf, sizeof(vbuf), "%d%%", (int)(g_irc.settings.sound_volume * 100.0f + 0.5f));
-    nvg_FontSize(nvg, 10.0f);
+    nvg_FontSize(nvg, 12.0f);
     InsCol vsh = ins_col(0, 0, 0, 220);
     nvg_FillColor(nvg, &vsh);
     draw_text(window, InsRect{vtrack.x + 1.0f, vtrack.y - 1.0f, vtrack.w, vtrack.h + 3.0f}, 1, 0, vbuf);
@@ -1450,7 +1450,7 @@ extern "C" void ins_draw_irc_page(GuiState *gui, void *window, float dt) {
     cy += 18.0f;
 
     // 5. Popup Duration Slider (2.0s .. 15.0s, default 6.0s)
-    nvg_FontSize(nvg, 11.0f);
+    nvg_FontSize(nvg, 13.0f);
     nvg_FillColor(nvg, &slc);
     draw_text(window, InsRect{sx, cy, sw, 12.0f}, 0, 0, "popup duration");
     cy += 13.0f;
@@ -1484,7 +1484,7 @@ extern "C" void ins_draw_irc_page(GuiState *gui, void *window, float dt) {
     }
     char dbuf[16];
     libc_snprintf(dbuf, sizeof(dbuf), "%.1fs", (double)g_irc.settings.popup_duration);
-    nvg_FontSize(nvg, 10.0f);
+    nvg_FontSize(nvg, 12.0f);
     nvg_FillColor(nvg, &vsh);
     draw_text(window, InsRect{dtrack.x + 1.0f, dtrack.y - 1.0f, dtrack.w, dtrack.h + 3.0f}, 1, 0, dbuf);
     InsCol dtc = dhov ? ins_pal::text_hover() : ins_pal::text();
@@ -1570,7 +1570,7 @@ extern "C" void ins_irc_render_overlays(GuiState *gui, void *window, float scree
                 ins_fill_rect(nvg, ir.x, ir.y, ir.w, 1.0f, ins_pal::item_hover_edge(), 0.0f);
             }
             ins_checkbox_box(nvg, ir.x + 3.0f, ir.y + 2.5f, checked, ihov, accent);
-            nvg_FontSize(nvg, 11.5f);
+            nvg_FontSize(nvg, 13.5f);
             InsCol tc = checked ? ins_pal::text_active() : (ihov ? ins_pal::text_hover() : ins_pal::text());
             nvg_FillColor(nvg, &tc);
             draw_text(window, InsRect{ir.x + 22.0f, ir.y, ir.w - 24.0f, ir.h}, 0, checked ? 1 : 0, kSoundConds[i].label);
@@ -1618,7 +1618,7 @@ extern "C" void ins_irc_render_overlays(GuiState *gui, void *window, float scree
         ins_ring(nvg, px, py, pw, ph, 4.0f, ins_pal::border_dark(), ins_pal::border_light(), ins_pal::popup_bg());
         ins_fill_rect(nvg, px + 2.0f, py + hdr_h, pw - 4.0f, 1.0f, ins_pal::group_light(), 0.0f);
 
-        nvg_FontSize(nvg, 11.0f);
+        nvg_FontSize(nvg, 13.0f);
         InsCol hc = ins_pal::text_group();
         nvg_FillColor(nvg, &hc);
         draw_text(window, InsRect{px + 8.0f, py + 1.0f, pw - 16.0f, hdr_h - 1.0f}, 0, 1, "Google Noto Emoji");
@@ -1693,7 +1693,7 @@ extern "C" void ins_irc_render_overlays(GuiState *gui, void *window, float scree
         ins_ring(nvg, px, py, pw, ph, 4.0f, ins_pal::border_dark(), ins_pal::border_light(), ins_pal::popup_bg());
         ins_fill_rect(nvg, px + 2.0f, py + hdr_h, pw - 4.0f, 1.0f, ins_pal::group_light(), 0.0f);
 
-        nvg_FontSize(nvg, 11.0f);
+        nvg_FontSize(nvg, 13.0f);
         InsCol hc = ins_pal::text_group();
         nvg_FillColor(nvg, &hc);
         draw_text(window, InsRect{px + 8.0f, py + 1.0f, pw - 16.0f, hdr_h - 1.0f}, 0, 1,
@@ -1701,7 +1701,7 @@ extern "C" void ins_irc_render_overlays(GuiState *gui, void *window, float scree
 
         bool hov_panel = ins_pt_in(mx, my, panel);
         if (cand_n == 0) {
-            nvg_FontSize(nvg, 11.5f);
+            nvg_FontSize(nvg, 13.5f);
             InsCol dc = ins_pal::text_dim();
             nvg_FillColor(nvg, &dc);
             draw_text(window, InsRect{px + 8.0f, py + hdr_h + 4.0f, pw - 16.0f, item_h}, 1, 0,
@@ -1715,7 +1715,7 @@ extern "C" void ins_irc_render_overlays(GuiState *gui, void *window, float scree
                     ins_fill_rect(nvg, ir.x, ir.y, ir.w, ir.h, ins_pal::item_hover(), 2.0f);
                 }
                 if (cands[c] == -1) {
-                    nvg_FontSize(nvg, 12.0f);
+                    nvg_FontSize(nvg, 14.0f);
                     InsCol tc = ihov ? ins_pal::text_hover() : ins_pal::text_active();
                     nvg_FillColor(nvg, &tc);
                     draw_text(window, InsRect{ir.x + 6.0f, ir.y, ir.w - 12.0f, ir.h}, 0, 1,
@@ -1729,7 +1729,7 @@ extern "C" void ins_irc_render_overlays(GuiState *gui, void *window, float scree
                     const IrcOnlineUser &u = g_irc.users[cands[c]];
                     bool is_me = (my_name && my_name[0] && irc_ieq(u.username, my_name));
                     irc_draw_avatar_circle(window, win->t, ir.x + 3.0f, ir.y + 2.5f, 16.0f, u.username, u.ign, u.is_admin != 0, is_me, accent);
-                    nvg_FontSize(nvg, 12.0f);
+                    nvg_FontSize(nvg, 14.0f);
                     InsCol tc = ihov ? irc_name_col_hov(u.is_admin != 0) : irc_name_col(u.is_admin != 0);
                     nvg_FillColor(nvg, &tc);
                     draw_text(window, InsRect{ir.x + 24.0f, ir.y, ir.w - 30.0f, ir.h}, 0, 0, u.username);

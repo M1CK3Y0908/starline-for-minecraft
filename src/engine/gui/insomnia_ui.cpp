@@ -471,7 +471,7 @@ extern "C" void ins_groupbox_frame(void *window, const char *title, float x, flo
     ins_fill_rect(nvg, x + 1.0f, y + 1.0f, w - 2.0f, 24.0f, ins_col(21, 21, 21, 255), 4.0f);
     ins_stroke_rect(nvg, x, y, w, h, ins_pal::group_light(), 1.0f, 5.0f);
     ins_fill_rect(nvg, x + 1.0f, y + 25.0f, w - 2.0f, 1.0f, ins_col(28, 28, 34, 255), 0.0f);
-    nvg_FontSize(nvg, 11.5f);
+    nvg_FontSize(nvg, 13.5f);
     InsCol tc = ins_col(167, 167, 167, 255);
     nvg_FillColor(nvg, &tc);
     InsRect tr = {x + 10.0f, y, w - 20.0f, 26.0f};
@@ -642,7 +642,7 @@ extern "C" bool ins_button(GuiState *gui, void *window, const char *label, InsRe
         clicked = true;
     }
     ins_frame(nvg, r.x, r.y, r.w, r.h, hov);
-    nvg_FontSize(nvg, 13.0f);
+    nvg_FontSize(nvg, 15.0f);
     InsCol tc = danger ? (hov ? ins_pal::danger_hov() : ins_pal::danger())
                        : (hov ? ins_pal::text_hover() : ins_pal::text());
     nvg_FillColor(nvg, &tc);
@@ -690,7 +690,7 @@ extern "C" void ins_render_floating_overlays(GuiState *gui, void *window, float 
         bool fresh_click = (gui->click_capture == 1 && gui->click_consumed == 0);
         int cur = *g_ins.combo_sel;
 
-        nvg_FontSize(nvg, 13.0f);
+        nvg_FontSize(nvg, 15.0f);
         for (unsigned i = 0; i < g_ins.combo_count; i++) {
             InsRect ir = {px + 6.0f, py + 6.0f + (float)i * item_step, w - 12.0f, item_h};
             bool hov = ins_pt_in(mx, my, ir);
@@ -764,7 +764,7 @@ extern "C" void ins_render_floating_overlays(GuiState *gui, void *window, float 
                       (double)g_ins.tooltip_r, (double)g_ins.tooltip_g,
                       (double)g_ins.tooltip_b, (double)g_ins.tooltip_a);
 
-        nvg_FontSize(nvg, 11.5f);
+        nvg_FontSize(nvg, 13.5f);
         InsCol tc = ins_pal::text();
         nvg_FillColor(nvg, &tc);
         draw_text(window, InsRect{tx + 56.0f, ty + 9.0f,  tw - 62.0f, 13.0f}, 0, 0, l1);

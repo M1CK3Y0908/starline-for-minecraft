@@ -43,14 +43,14 @@ FN(void, open_colour_picker_colour_c, (GuiState *gui, const char *label, Col15 *
 
 extern "C" unsigned char draw_color_swatch_row(GuiState *gui, GW15 *window, const char *label, Col15 *col) {
     void *nvg = window->ig;
-    R15 r = add_cell(gui, 18.0f);
+    R15 r = add_cell(gui, 20.0f);
 
     // Compact rounded 20x10 swatch on right edge (matches Insomnia Swatch!)
     R15 sw = {r.x + r.w - 20.0f, r.y + ins_floorf((r.h - 10.0f) * 0.5f), 20.0f, 10.0f};
     bool row_hov = mouse_over_rect_r(gui, r);
     bool sw_hov = mouse_over_rect_r(gui, sw);
 
-    nvg_FontSize(nvg, 12.5f);
+    nvg_FontSize(nvg, 14.5f);
     InsCol tc = row_hov ? ins_pal::text_hover() : ins_pal::text();
     nvg_FillColor(nvg, (V15 *)&tc);
     draw_text(window, R15{r.x, r.y, ins_maxf(10.0f, r.w - 26.0f), r.h}, 0, 0, label);
@@ -99,12 +99,12 @@ extern "C" bool draw_list_editor_row(GuiState *gui, GW15 *window, const char *la
                                      void *p9) {
     void *nvg = window->ig;
     unsigned long long n = sel->count(sel->ctx);
-    const float row_h = 19.0f;
+    const float row_h = 21.0f;
     const float label_h = 15.0f;
     const float box_h = (float)(n + 1) * row_h + 2.0f;
     R15 r = add_cell(gui, label_h + box_h);
 
-    nvg_FontSize(nvg, 12.5f);
+    nvg_FontSize(nvg, 14.5f);
     InsCol lc = ins_pal::text();
     nvg_FillColor(nvg, (V15 *)&lc);
     draw_text(window, R15{r.x, r.y, r.w, 14.0f}, 0, 0, label);
@@ -143,7 +143,7 @@ extern "C" bool draw_list_editor_row(GuiState *gui, GW15 *window, const char *la
             const char *name = sel->name(sel->ctx, i);
             unsigned long long len = libc_strlen(name);
             if (len >= 0x18) len = 0x18;
-            nvg_FontSize(nvg, 12.0f);
+            nvg_FontSize(nvg, 14.0f);
             InsCol nc = rhov ? ins_pal::text_hover() : ins_pal::text();
             nvg_FillColor(nvg, (V15 *)&nc);
             draw_text_sized(window, R15{tx, row.y, ins_maxf(10.0f, row.w - (tx - row.x) - row_h - 2.0f), row.h}, 0, 0, name, name + len);
@@ -178,7 +178,7 @@ extern "C" bool draw_list_editor_row(GuiState *gui, GW15 *window, const char *la
     ins_vgrad(nvg, add.x, add.y, add.w, add.h,
               ahov ? ins_pal::frame_top_hov() : ins_pal::frame_top(),
               ahov ? ins_pal::frame_bot_hov() : ins_pal::frame_bottom(), 0.0f);
-    nvg_FontSize(nvg, 12.0f);
+    nvg_FontSize(nvg, 14.0f);
     InsCol ac = ahov ? ins_pal::text_hover() : ins_pal::text_dim();
     nvg_FillColor(nvg, (V15 *)&ac);
     draw_text(window, add, 1, 0, str_click_to_add);

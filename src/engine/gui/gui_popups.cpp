@@ -358,7 +358,7 @@ static void draw_insomnia_color_picker(GuiState *gui, GW16 *window) {
         (int)(ins_clampf(gui->popup_rgb.b, 0.0f, 1.0f) * 255.0f + 0.5f),
         255
     };
-    nvg_FontSize(nvg, 11.0f);
+    nvg_FontSize(nvg, 13.0f);
     InsCol tc = ins_pal::text();
     for (int i = 0; i < 4; i++) {
         float fx = ox + 10.0f + (float)i * 34.0f;
@@ -462,7 +462,7 @@ extern "C" void close_popup_animated(GuiState *gui, GW16 *window) {
     ins_ring(nvg, dx, dy, dw, dh, 6.0f, ins_pal::border_dark(), ins_pal::border_light(), ins_pal::window_bg());
     ins_accent_line(nvg, dx + 2.0f, dy + 25.0f, dw - 4.0f, 1.0f, 0.92f);
 
-    nvg_FontSize(nvg, 13.0f);
+    nvg_FontSize(nvg, 15.0f);
     InsCol tc = ins_pal::text_group();
     nvg_FillColor(nvg, (V4b *)&tc);
     draw_text(window, R16d{dx + 10.0f, dy + 2.0f, dw - 34.0f, 22.0f}, 0, 0, gui->popup_title);
@@ -496,13 +496,13 @@ extern "C" void close_popup_animated(GuiState *gui, GW16 *window) {
             res = 1;
             break;
         }
-        nvg_FontSize(nvg, 13.0f);
+        nvg_FontSize(nvg, 15.0f);
         InsCol wc = ins_pal::text_active();
         nvg_FillColor(nvg, (V4b *)&wc);
         R16d ir = {f.x + 6.0f, f.y, f.w - 12.0f, f.h};
         draw_clipped_text(gui, window, &ir, 0);
 
-        nvg_FontSize(nvg, 11.5f);
+        nvg_FontSize(nvg, 13.5f);
         InsCol dc = ins_pal::text_dim();
         nvg_FillColor(nvg, (V4b *)&dc);
         draw_text(window, R16d{body_x, body_y + 32.0f, body_w, 16.0f}, 1, 0, (void *)"press enter to confirm, esc to cancel");
@@ -515,7 +515,7 @@ extern "C" void close_popup_animated(GuiState *gui, GW16 *window) {
         break;
     }
     case 3: { // confirm dialog
-        nvg_FontSize(nvg, 13.0f);
+        nvg_FontSize(nvg, 15.0f);
         InsCol mc = ins_pal::text();
         nvg_FillColor(nvg, (V4b *)&mc);
         draw_text(window, R16d{body_x, body_y + 2.0f, body_w, 24.0f}, 1, 0, gui->popup_message);
@@ -550,7 +550,7 @@ extern "C" void close_popup_animated(GuiState *gui, GW16 *window) {
             res = 1;
             break;
         }
-        nvg_FontSize(nvg, 12.5f);
+        nvg_FontSize(nvg, 14.5f);
         InsCol wc = ins_pal::text_active();
         nvg_FillColor(nvg, (V4b *)&wc);
         R16d ir = {f.x + 6.0f, f.y, f.w - 12.0f, f.h};
@@ -605,7 +605,7 @@ extern "C" void close_popup_animated(GuiState *gui, GW16 *window) {
         ins_stroke_rect(nvg, body_x, list_y, body_w, list_h, ins_pal::popup_border(), 1.0f, 1.0f);
 
         if (lv && lv->n > 0) {
-            nvg_FontSize(nvg, 12.0f);
+            nvg_FontSize(nvg, 14.0f);
             const char *chosen = 0;
             unsigned long long cidx = 0;
             float cw = ins_floorf((body_w - 10.0f) * 0.5f);
@@ -666,7 +666,7 @@ extern "C" bool draw_icon_button(GuiState *gui, GW16 *window, const char *text, 
     ins_frame(nvg, rect->x, rect->y, rect->w, rect->h, hov);
     InsCol fg = selectable ? (hov ? ins_pal::text_hover() : ins_pal::text()) : ins_pal::text_dim();
     nvg_FillColor(nvg, (V4b *)&fg);
-    nvg_FontSize(nvg, 12.5f);
+    nvg_FontSize(nvg, 14.5f);
     draw_text(window, *rect, 1, 0, (void *)text);
     return clicked;
 }
