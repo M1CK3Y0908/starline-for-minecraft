@@ -845,8 +845,8 @@ extern "C" void draw_gui_frame(GuiState *gui, GWin *window, void *mgr, void *pro
     nvg_FillColor(nvg, (V4t *)&c_title);
     draw_text((WT3 *)window, R16t{g_ins.win_x, g_ins.win_y, INS_TITLE_W, INS_HEADER_H}, 1, 0, (void *)brand);
 
-    // Vertical divider on the right side of the title block
-    ins_fill_rect(nvg, g_ins.win_x + INS_TITLE_W, g_ins.win_y + 10.0f, 1.0f, INS_HEADER_H - 20.0f, ins_pal::divider(), 0.0f);
+    // Vertical divider on the right side of the title block (full header height, no margins)
+    ins_fill_rect(nvg, g_ins.win_x + INS_TITLE_W, g_ins.win_y, 1.0f, INS_HEADER_H - 1.0f, ins_pal::divider(), 0.0f);
 
     // Header top-right tabs & full-width 1px separator line (adapts to multi-color gradient)
     draw_tab_bar(gui, (WT3 *)window, dt);
