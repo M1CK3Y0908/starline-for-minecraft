@@ -320,10 +320,6 @@ struct OvBlurState {
 
 static OvBlurState g_ov_blur;
 
-// The overlay blur is disabled: the first time the overlay had a row, the game crashed right after
-// the blur's first pass. The plain translucent background still renders, so the overlay stays usable.
-#define OV_BLUR_ENABLED 0
-
 static inline GLenum ov_gl_err(void) {
     return pGlGetError ? ((ov_fn_glGetError)pGlGetError)() : 0;
 }
@@ -494,7 +490,6 @@ static void ov_blur_draw_quad(void) {
 // separable 13-tap Gaussian blur (half-res ping-pong FBO -> tex_a) right before HUD composite.
 extern "C" void mod_overlay_prepare_blur(void *ui_ptr, int full_w, int full_h) {
     g_ov_blur.frame_ready = false;
-    if (!OV_BLUR_ENABLED) return;
     if (!ui_ptr || full_w <= 0 || full_h <= 0) return;
     if (((const Module *)mod_overlay_module_descriptor)->enabled != 1) return;
     if (StreamProof_IsActive()) return;
@@ -1010,7 +1005,7 @@ extern "C" void mod_overlay_render(RenderEvt *h) {
     float bg_op = mod_overlay_bg_opacity_setting.value * 0.01f;
     if (bg_op < 0.0f) bg_op = 0.0f;
     if (bg_op > 0.95f) bg_op = 0.95f;
-    bool use_blur = OV_BLUR_ENABLED && (mod_overlay_blur_setting.value == 1) && (mod_overlay_blur_radius_setting.value >= 0.5f) && !StreamProof_IsActive();
+    bool use_blur = (mod_overlay_blur_setting.value == 1) && (mod_overlay_blur_radius_setting.value >= 0.5f) && !StreamProof_IsActive();
     Color bg = nvg_rgba_f(10.0f / 255.0f, 10.0f / 255.0f, 14.0f / 255.0f, bg_op);
     Color name_c1 = nvg_rgb_f(mod_overlay_name_colour, mod_overlay_name_colour_second, mod_overlay_name_colour_third);
     Color name_c2 = nvg_rgb_f(mod_overlay_color2_setting.r, mod_overlay_color2_setting.g, mod_overlay_color2_setting.b);
