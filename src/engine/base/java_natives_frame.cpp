@@ -169,6 +169,9 @@ FN(unsigned int, render_target_get_gl_texture, (void *gui));
 extern "C" void mod_overlay_prepare_blur(void *ui_ptr, int full_w, int full_h);
 extern "C" void mod_overlay_draw_blur_pass(void *ui_ptr);
 extern "C" void mod_overlay_blur_shutdown(void);
+extern "C" void gui_blur_prepare(void *ui_ptr, int full_w, int full_h);
+extern "C" void gui_blur_draw_backdrop(void *ui_ptr);
+extern "C" void gui_blur_shutdown(void);
 extern "C" void chams_gl_shutdown(void);
 extern "C" void player_esp_cleanup_refs(JNIEnv *env);
 extern "C" void starline_gui_shutdown(void);
@@ -277,8 +280,10 @@ extern "C" void hook_update_display(JNIEnv *env) {
             if (!StreamProof_IsActive()) {
                 (*ptr_to_pGlPushAttrib)(0xffffffff);
                 mod_overlay_prepare_blur(frame_render_target, W, H);
+                gui_blur_prepare(frame_render_target, W, H);
                 begin_frame(frame_render_target, now);
                 mod_overlay_draw_blur_pass(frame_render_target);
+                gui_blur_draw_backdrop(frame_render_target);
                 draw_framebuffer_texture_over_screen(frame_render_target);
                 end_frame(frame_render_target);
                 (*ptr_to_pGlPopAttrib)();
@@ -344,6 +349,7 @@ extern "C" void hook_update_display(JNIEnv *env) {
     player_esp_cleanup_refs(env);
     chams_gl_shutdown();
     mod_overlay_blur_shutdown();
+    gui_blur_shutdown();
     starline_gui_shutdown();
     StreamProof_Shutdown();
     restore_game_window();

@@ -65,6 +65,7 @@ static inline bool ins_pt_in(float mx, float my, InsRect r) {
 // Flat monochrome palette (dark charcoal, 1px hairline borders, white accent)
 namespace ins_pal {
 static inline InsCol window_bg()       { return ins_col(12, 12, 14, 255); }
+static inline InsCol main_bg()         { return ins_col(13, 13, 13, 230); }   // #0d0d0d at 90%
 static inline InsCol border_dark()     { return ins_col(7, 7, 9, 255); }
 static inline InsCol border_light()    { return ins_col(30, 30, 36, 255); }
 static inline InsCol group_dark()      { return ins_col(15, 15, 18, 255); }
