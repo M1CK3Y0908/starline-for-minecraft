@@ -844,62 +844,6 @@ extern "C" void draw_gui_frame(GuiState *gui, GWin *window, void *mgr, void *pro
     nvg_FillColor(nvg, (V4t *)&c_title);
     draw_text((WT3 *)window, R16t{g_ins.win_x, g_ins.win_y, INS_TITLE_W, INS_HEADER_H}, 1, 1, (void *)brand);
 
-    const char *uname = Starline_GetSessionUsername();
-    if (!uname || !uname[0]) uname = "user";
-
-    float hx = g_ins.win_x + INS_TITLE_W + 8.0f;
-    nvg_FontSize(nvg, 12.0f);
-    set_draw_color(window, 0);
-    InsCol c_dim = ins_pal::text_dim();
-    nvg_FillColor(nvg, (V4t *)&c_dim);
-    float lp_w = nvg_text_bounds(nvg, 0.0f, 0.0f, "(", 0, 0);
-    draw_text((WT3 *)window, R16t{hx, g_ins.win_y, lp_w + 2.0f, INS_HEADER_H}, 0, 0, (void *)"(");
-    hx += lp_w + 3.0f;
-
-    // 16x16 circular user avatar (hot-reloaded from injector)
-    const float av_sz = 16.0f;
-    const float av_r = av_sz * 0.5f;
-    const float av_x = ins_floorf(hx);
-    const float av_y = ins_floorf(g_ins.win_y + (INS_HEADER_H - av_sz) * 0.5f);
-    InsCol av_acc = ins_accent_at(gui, av_x + av_r, av_y + av_r);
-    int av_img = ins_get_avatar_image(nvg, window->t);
-    if (av_img > 0) {
-        nvg_BeginPath(nvg);
-        nvg_Circle(nvg, av_x + av_r, av_y + av_r, av_r);
-        InsPaint ip = nvg_image_pattern(nvg, av_x, av_y, av_sz, av_sz, 0.0f, av_img, 1.0f);
-        nvg_FillPaint(nvg, ip);
-        nvg_Fill(nvg);
-    } else {
-        InsCol av_bg = ins_col(26, 26, 32, 255);
-        nvg_BeginPath(nvg);
-        nvg_Circle(nvg, av_x + av_r, av_y + av_r, av_r);
-        nvg_FillColor(nvg, (V4t *)&av_bg);
-        nvg_Fill(nvg);
-        char init_s[2] = { (uname[0] >= 'a' && uname[0] <= 'z') ? (char)(uname[0] - 32) : uname[0], 0 };
-        nvg_FontSize(nvg, 9.5f);
-        nvg_FillColor(nvg, (V4t *)&av_acc);
-        draw_text((WT3 *)window, R16t{av_x, av_y - 0.5f, av_sz, av_sz}, 1, 1, (void *)init_s);
-    }
-    InsCol av_ring = ins_scale_col(av_acc, 0.85f, 0.9f);
-    nvg_BeginPath(nvg);
-    nvg_Circle(nvg, av_x + av_r, av_y + av_r, av_r);
-    nvg_StrokeColor(nvg, (V4t *)&av_ring);
-    nvg_StrokeWidth(nvg, 1.0f);
-    nvg_Stroke(nvg);
-    hx += av_sz + 4.0f;
-
-    nvg_FontSize(nvg, 12.0f);
-    set_draw_color(window, 0);
-    float uw = nvg_text_bounds(nvg, 0.0f, 0.0f, uname, 0, 0);
-    if (uw > 96.0f) uw = 96.0f;
-    InsCol c_user = ins_col(196, 196, 208, 255);
-    nvg_FillColor(nvg, (V4t *)&c_user);
-    draw_text((WT3 *)window, R16t{hx, g_ins.win_y, uw + 2.0f, INS_HEADER_H}, 0, 0, (void *)uname);
-    hx += uw + 3.0f;
-
-    nvg_FillColor(nvg, (V4t *)&c_dim);
-    draw_text((WT3 *)window, R16t{hx, g_ins.win_y, 10.0f, INS_HEADER_H}, 0, 0, (void *)")");
-
     // Header top-right tabs & full-width 1px separator line (adapts to multi-color gradient)
     draw_tab_bar(gui, (WT3 *)window, dt);
     ins_accent_line(nvg, g_ins.win_x + 4.0f, g_ins.win_y + INS_HEADER_H - 1.0f, g_ins.win_w - 8.0f, 1.0f, 0.95f);
