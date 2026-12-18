@@ -62,7 +62,7 @@ static inline bool ins_pt_in(float mx, float my, InsRect r) {
     return mx >= r.x && mx < r.x + r.w && my >= r.y && my < r.y + r.h;
 }
 
-// Flat monochrome palette: #191919 backgrounds, #585858 text, #797979 hover, #B09879 active
+// Flat monochrome palette: #191919 backgrounds, #585858 text, #797979 hover, #D8D8D8 active
 namespace ins_pal {
 static inline InsCol window_bg()       { return ins_col(25, 25, 25, 255); }
 static inline InsCol main_bg()         { return ins_col(13, 13, 13, 191); }   // #0d0d0d at 75%
@@ -79,10 +79,10 @@ static inline InsCol frame_bot_hov()   { return ins_col(121, 121, 121, 255); }
 static inline InsCol box_off_top()     { return ins_col(25, 25, 25, 255); }
 static inline InsCol box_off_mid()     { return ins_col(25, 25, 25, 255); }
 static inline InsCol box_off_bot()     { return ins_col(25, 25, 25, 255); }
-static inline InsCol default_accent()  { return ins_col(176, 152, 121, 255); }
+static inline InsCol default_accent()  { return ins_col(216, 216, 216, 255); }
 static inline InsCol text()            { return ins_col(88, 88, 88, 255); }
 static inline InsCol text_hover()      { return ins_col(121, 121, 121, 255); }
-static inline InsCol text_active()     { return ins_col(176, 152, 121, 255); }
+static inline InsCol text_active()     { return ins_col(216, 216, 216, 255); }
 static inline InsCol text_title()      { return ins_col(88, 88, 88, 255); }
 static inline InsCol text_dim()        { return ins_col(88, 88, 88, 255); }
 static inline InsCol text_tab()        { return ins_col(88, 88, 88, 255); }
