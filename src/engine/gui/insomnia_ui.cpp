@@ -470,7 +470,7 @@ extern "C" void ins_groupbox_frame(void *window, const char *title, float x, flo
     ins_fill_rect(nvg, x, y, w, h, ins_pal::group_dark(), 5.0f);
     ins_fill_rect(nvg, x + 1.0f, y + 1.0f, w - 2.0f, 24.0f, ins_col(21, 21, 21, 255), 4.0f);
     ins_stroke_rect(nvg, x, y, w, h, ins_pal::group_light(), 1.0f, 5.0f);
-    ins_fill_rect(nvg, x + 1.0f, y + 25.0f, w - 2.0f, 1.0f, ins_col(28, 28, 34, 255), 0.0f);
+    ins_fill_rect(nvg, x + 1.0f, y + 25.0f, w - 2.0f, 1.0f, ins_pal::divider(), 0.0f);
     nvg_FontSize(nvg, 13.5f);
     InsCol tc = ins_col(167, 167, 167, 255);
     nvg_FillColor(nvg, &tc);

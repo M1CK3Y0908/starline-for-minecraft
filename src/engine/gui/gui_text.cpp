@@ -34,7 +34,7 @@ extern "C" float draw_section_label(const void *src, void **window, void *other_
     if (ins_accent_is_gradient()) {
         ins_accent_fill_rect(nvg, r.x, r.y + 16.0f, r.w, 1.0f, 0.0f, 0.95f, 0.60f);
     } else {
-        ins_fill_rect(nvg, r.x, r.y + 16.0f, r.w, 1.0f, ins_pal::group_light(), 0.0f);
+        ins_fill_rect(nvg, r.x, r.y + 16.0f, r.w, 1.0f, ins_pal::divider(), 0.0f);
     }
     return end_x;
 }

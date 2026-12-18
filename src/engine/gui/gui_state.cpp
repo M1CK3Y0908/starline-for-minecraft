@@ -262,14 +262,15 @@ extern "C" void draw_tab_bar(GuiState *gui, WT3 *window, float dt) {
         slot[i] = ins_maxf(46.0f, tws[i] + 16.0f);
         total_w += slot[i] + (i ? gap : 0.0f);
     }
-    if (total_w > g_ins.win_w - 150.0f) {
+    if (total_w > g_ins.win_w - INS_TITLE_W - 24.0f) {
         gap = 1.0f;
         for (int i = 0; i < 9; i++) slot[i] = ins_maxf(38.0f, slot[i] - 6.0f);
         total_w = 0.0f;
         for (int i = 0; i < 9; i++) total_w += slot[i] + (i ? gap : 0.0f);
     }
 
-    float cx = ins_floorf(g_ins.win_x + g_ins.win_w - 12.0f - total_w);
+    // Tabs are left-aligned right after the title block (115px wide + vertical divider)
+    float cx = ins_floorf(g_ins.win_x + INS_TITLE_W + 13.0f);
     g_ins_tab_strip_left = cx;
 
     float active_x = cx;
@@ -844,9 +845,12 @@ extern "C" void draw_gui_frame(GuiState *gui, GWin *window, void *mgr, void *pro
     nvg_FillColor(nvg, (V4t *)&c_title);
     draw_text((WT3 *)window, R16t{g_ins.win_x, g_ins.win_y, INS_TITLE_W, INS_HEADER_H}, 1, 0, (void *)brand);
 
+    // Vertical divider on the right side of the title block
+    ins_fill_rect(nvg, g_ins.win_x + INS_TITLE_W, g_ins.win_y + 10.0f, 1.0f, INS_HEADER_H - 20.0f, ins_pal::divider(), 0.0f);
+
     // Header top-right tabs & full-width 1px separator line (adapts to multi-color gradient)
     draw_tab_bar(gui, (WT3 *)window, dt);
-    ins_accent_line(nvg, g_ins.win_x + 4.0f, g_ins.win_y + INS_HEADER_H - 1.0f, g_ins.win_w - 8.0f, 1.0f, 0.95f);
+    ins_fill_rect(nvg, g_ins.win_x + 4.0f, g_ins.win_y + INS_HEADER_H - 1.0f, g_ins.win_w - 8.0f, 1.0f, ins_pal::divider(), 0.0f);
 
 
     // Active tab page content + smooth tab transition animation

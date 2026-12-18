@@ -1616,7 +1616,7 @@ extern "C" void ins_irc_render_overlays(GuiState *gui, void *window, float scree
         nvg_GlobalAlpha(nvg, ae);
         ins_drop_shadow(nvg, px, py, pw, ph, 4.0f, 16.0f, 0.62f * ae);
         ins_ring(nvg, px, py, pw, ph, 4.0f, ins_pal::border_dark(), ins_pal::border_light(), ins_pal::popup_bg());
-        ins_fill_rect(nvg, px + 2.0f, py + hdr_h, pw - 4.0f, 1.0f, ins_pal::group_light(), 0.0f);
+        ins_fill_rect(nvg, px + 2.0f, py + hdr_h, pw - 4.0f, 1.0f, ins_pal::divider(), 0.0f);
 
         nvg_FontSize(nvg, 13.0f);
         InsCol hc = ins_pal::text_group();
@@ -1691,7 +1691,7 @@ extern "C" void ins_irc_render_overlays(GuiState *gui, void *window, float scree
         nvg_GlobalAlpha(nvg, ae);
         ins_drop_shadow(nvg, px, py, pw, ph, 4.0f, 14.0f, 0.60f * ae);
         ins_ring(nvg, px, py, pw, ph, 4.0f, ins_pal::border_dark(), ins_pal::border_light(), ins_pal::popup_bg());
-        ins_fill_rect(nvg, px + 2.0f, py + hdr_h, pw - 4.0f, 1.0f, ins_pal::group_light(), 0.0f);
+        ins_fill_rect(nvg, px + 2.0f, py + hdr_h, pw - 4.0f, 1.0f, ins_pal::divider(), 0.0f);
 
         nvg_FontSize(nvg, 13.0f);
         InsCol hc = ins_pal::text_group();

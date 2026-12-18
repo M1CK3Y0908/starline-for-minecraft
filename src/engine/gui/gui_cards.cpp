@@ -1,4 +1,4 @@
-﻿// GUI: Insomnia-style 2-column category layout (left module list + right settings groupbox)
+// GUI: Insomnia-style 2-column category layout (left module list + right settings groupbox)
 // and open/close animation.
 #include "starline/engine.h"
 #include "starline/gui_state.h"
@@ -300,8 +300,7 @@ extern "C" void draw_module_cards(GuiState *gui, WinA *window, Mgr2 *mgr, unsign
 
         ins_checkbox_box_anim(nvg, toggle_x, by, manim[0], thov, accent);
 
-        // hairline row separator
-        ins_fill_rect(nvg, lbody_x + 10.0f, ry + row_h - 1.0f, lbody_w - 20.0f, 1.0f, ins_col(26, 26, 32, 255), 0.0f);
+        // rows are separated by spacing only (no hairline divider)
 
         if (clicked_inside_r_frame(gui, toggle_hit)) {
             if (can_toggle) {

@@ -70,7 +70,8 @@ static inline InsCol border_dark()     { return ins_col(7, 7, 9, 255); }
 static inline InsCol border_light()    { return ins_col(30, 30, 36, 255); }
 static inline InsCol group_dark()      { return ins_col(25, 25, 25, 255); }
 static inline InsCol group_light()     { return ins_col(30, 30, 36, 255); }
-static inline InsCol line()            { return ins_col(34, 34, 41, 255); }
+static inline InsCol line()            { return ins_col(40, 40, 40, 255); }
+static inline InsCol divider()         { return ins_col(40, 40, 40, 255); }   // #282828
 static inline InsCol frame_border()    { return ins_col(6, 6, 8, 255); }
 static inline InsCol frame_top()       { return ins_col(25, 25, 25, 255); }
 static inline InsCol frame_bottom()    { return ins_col(25, 25, 25, 255); }

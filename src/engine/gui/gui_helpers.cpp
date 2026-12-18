@@ -163,8 +163,7 @@ extern "C" bool draw_list_editor_row(GuiState *gui, GW15 *window, const char *la
             nvg_Stroke(nvg);
             if (clicked_inside_r_frame(gui, xr)) del = i;
 
-            // Subtle 1px divider
-            ins_fill_rect(nvg, row.x, row.y + row.h - 1.0f, row.w, 1.0f, ins_col(24, 25, 27, 255), 0.0f);
+            // (no divider between rows)
         }
         if (del != ~0ull) {
             sel->remove(sel->ctx, del);

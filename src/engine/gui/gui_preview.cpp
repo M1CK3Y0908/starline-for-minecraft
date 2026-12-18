@@ -3012,7 +3012,7 @@ static bool pv_pop_seg(PopCtx &p, const char *label, unsigned *val, const char *
 }
 
 static void pv_pop_divider(PopCtx &p) {
-    ins_fill_rect(p.nvg, p.x, p.y + 1.0f, p.w, 1.0f, ins_col(34, 34, 42, 220), 0.0f);
+    ins_fill_rect(p.nvg, p.x, p.y + 1.0f, p.w, 1.0f, ins_pal::divider(), 0.0f);
     p.y += 6.0f;
 }
 
@@ -3227,7 +3227,7 @@ extern "C" void gui_preview_render_overlay(GuiState *gui, void *window, float sc
         return;
     }
 
-    ins_fill_rect(nvg, px + 8.0f, py + 24.0f, pw - 16.0f, 1.0f, ins_col(32, 32, 40, 230), 0.0f);
+    ins_fill_rect(nvg, px + 8.0f, py + 24.0f, pw - 16.0f, 1.0f, ins_pal::divider(), 0.0f);
 
     PopCtx p = {gui, window, nvg, px + 10.0f, pw - 20.0f, py + 30.0f, interactive, fresh_click, mx, my, ins_accent(gui)};
     static const char *const kSide[4] = {"L", "R", "B", "T"};
