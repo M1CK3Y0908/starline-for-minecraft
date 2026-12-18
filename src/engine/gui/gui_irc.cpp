@@ -826,7 +826,7 @@ static bool irc_settings_checkbox(GuiState *gui, void *window, InsRect r, const 
     ins_checkbox_box_anim(nvg, r.x, by, *anim, hov, accent);
 
     nvg_FontSize(nvg, 12.0f);
-    InsCol tc = *val ? ins_pal::text_active() : (hov ? ins_col(226, 226, 232, 255) : ins_pal::text());
+    InsCol tc = *val ? ins_pal::text_active() : (hov ? ins_pal::text_hover() : ins_pal::text());
     nvg_FillColor(nvg, &tc);
     draw_text(window, InsRect{r.x + 20.0f, r.y, ins_maxf(10.0f, r.w - 20.0f), r.h}, 0, *val ? 1 : 0, label);
     return clicked;
@@ -918,7 +918,7 @@ extern "C" void ins_draw_irc_page(GuiState *gui, void *window, float dt) {
     }
 
     // Dark recessed well for message feed
-    ins_fill_rect(nvg, feed_rect.x, feed_rect.y, feed_rect.w, feed_rect.h, ins_col(10, 10, 12, 255), 2.0f);
+    ins_fill_rect(nvg, feed_rect.x, feed_rect.y, feed_rect.w, feed_rect.h, ins_pal::group_dark(), 2.0f);
     ins_stroke_rect(nvg, feed_rect.x, feed_rect.y, feed_rect.w, feed_rect.h, ins_col(26, 26, 30, 255), 1.0f, 2.0f);
 
     // Measure every message row height first so total scroll height is exact
@@ -1046,14 +1046,14 @@ extern "C" void ins_draw_irc_page(GuiState *gui, void *window, float dt) {
                 bool at_hov = ins_pt_in(mx, my, at_btn);
                 bool rp_hov = ins_pt_in(mx, my, rp_btn);
 
-                ins_fill_rect(nvg, rp_btn.x, rp_btn.y, rp_btn.w, rp_btn.h, rp_hov ? ins_col(40, 40, 48, 255) : ins_col(22, 22, 28, 220), 2.0f);
+                ins_fill_rect(nvg, rp_btn.x, rp_btn.y, rp_btn.w, rp_btn.h, rp_hov ? ins_pal::text_hover() : ins_pal::group_dark(), 2.0f);
                 ins_stroke_rect(nvg, rp_btn.x, rp_btn.y, rp_btn.w, rp_btn.h, rp_hov ? accent : ins_col(46, 46, 54, 220), 1.0f, 2.0f);
                 nvg_FontSize(nvg, 10.0f);
-                InsCol rptc = rp_hov ? ins_pal::text_active() : ins_pal::text();
+                InsCol rptc = rp_hov ? ins_pal::text_hover() : ins_pal::text();
                 nvg_FillColor(nvg, &rptc);
                 draw_text(window, rp_btn, 1, 0, "reply");
 
-                ins_fill_rect(nvg, at_btn.x, at_btn.y, at_btn.w, at_btn.h, at_hov ? ins_col(40, 40, 48, 255) : ins_col(22, 22, 28, 220), 2.0f);
+                ins_fill_rect(nvg, at_btn.x, at_btn.y, at_btn.w, at_btn.h, at_hov ? ins_pal::text_hover() : ins_pal::group_dark(), 2.0f);
                 ins_stroke_rect(nvg, at_btn.x, at_btn.y, at_btn.w, at_btn.h, at_hov ? accent : ins_col(46, 46, 54, 220), 1.0f, 2.0f);
                 InsCol attc = at_hov ? accent : ins_pal::text();
                 nvg_FillColor(nvg, &attc);
@@ -1119,7 +1119,7 @@ extern "C" void ins_draw_irc_page(GuiState *gui, void *window, float dt) {
     float comp_y = feed_rect.y + feed_rect.h + 6.0f;
     if (has_reply) {
         InsRect rb = {cx_in, comp_y, cw_in, 18.0f};
-        ins_fill_rect(nvg, rb.x, rb.y, rb.w, rb.h, ins_col(22, 22, 28, 255), 2.0f);
+        ins_fill_rect(nvg, rb.x, rb.y, rb.w, rb.h, ins_pal::group_dark(), 2.0f);
         ins_accent_fill_rect(nvg, rb.x, rb.y + 2.0f, 2.0f, rb.h - 4.0f, 1.0f, 1.0f, 1.0f);
 
         InsRect cancel_r = {rb.x + rb.w - 18.0f, rb.y, 18.0f, rb.h};
@@ -1363,7 +1363,7 @@ extern "C" void ins_draw_irc_page(GuiState *gui, void *window, float dt) {
     nvg_IntersectScissor(nvg, dd_r.x + 4.0f, dd_r.y, dd_r.w - 20.0f, dd_r.h);
     nvg_FontSize(nvg, 11.0f);
     InsCol ddtc = (g_irc.settings.sound_mask == 0) ? ins_pal::text_dim()
-                                                   : ((dd_hov || g_irc.sound_dd_open) ? ins_pal::text_active() : ins_pal::text());
+                                                   : ((dd_hov || g_irc.sound_dd_open) ? ins_pal::text_hover() : ins_pal::text());
     nvg_FillColor(nvg, &ddtc);
     draw_text(window, InsRect{dd_r.x + 6.0f, dd_r.y, dd_r.w - 20.0f, dd_r.h}, 0, 0, dd_sum);
     nvg_Restore(nvg);
@@ -1372,7 +1372,7 @@ extern "C" void ins_draw_irc_page(GuiState *gui, void *window, float dt) {
     {
         float chx = dd_r.x + dd_r.w - 9.0f;
         float chy = dd_r.y + dd_r.h * 0.5f;
-        InsCol ac = (dd_hov || g_irc.sound_dd_open) ? ins_pal::text_active() : ins_pal::text_dim();
+        InsCol ac = (dd_hov || g_irc.sound_dd_open) ? ins_pal::text_hover() : ins_pal::text_dim();
         nvg_StrokeColor(nvg, &ac);
         nvg_StrokeWidth(nvg, 1.2f);
         nvg_BeginPath(nvg);
@@ -1425,8 +1425,7 @@ extern "C" void ins_draw_irc_page(GuiState *gui, void *window, float dt) {
 
     ins_fill_rect(nvg, vtrack.x, vtrack.y, vtrack.w, vtrack.h, ins_pal::frame_border(), 1.0f);
     ins_vgrad(nvg, vtrack.x + 1.0f, vtrack.y + 1.0f, vtrack.w - 2.0f, vtrack.h - 2.0f,
-              vhov ? ins_col(28, 28, 30, 255) : ins_col(24, 24, 24, 255),
-              vhov ? ins_col(18, 18, 20, 255) : ins_col(16, 16, 16, 255), 0.0f);
+              ins_pal::group_dark(), ins_pal::group_dark(), 0.0f);
     float vfw = ins_floorf((vtrack.w - 2.0f) * g_irc.vol_vis);
     if (vfw > 0.0f) {
         ins_accent_slider_bar(nvg, vtrack.x + 1.0f, vtrack.y + 1.0f, vfw, vtrack.h - 2.0f, vhov);
@@ -1437,7 +1436,7 @@ extern "C" void ins_draw_irc_page(GuiState *gui, void *window, float dt) {
     InsCol vsh = ins_col(0, 0, 0, 220);
     nvg_FillColor(nvg, &vsh);
     draw_text(window, InsRect{vtrack.x + 1.0f, vtrack.y - 1.0f, vtrack.w, vtrack.h + 3.0f}, 1, 0, vbuf);
-    InsCol vtc = vhov ? ins_pal::text_active() : ins_pal::text();
+    InsCol vtc = vhov ? ins_pal::text_hover() : ins_pal::text();
     nvg_FillColor(nvg, &vtc);
     draw_text(window, InsRect{vtrack.x, vtrack.y - 2.0f, vtrack.w, vtrack.h + 3.0f}, 1, 0, vbuf);
     cy += 15.0f;
@@ -1478,8 +1477,7 @@ extern "C" void ins_draw_irc_page(GuiState *gui, void *window, float dt) {
 
     ins_fill_rect(nvg, dtrack.x, dtrack.y, dtrack.w, dtrack.h, ins_pal::frame_border(), 1.0f);
     ins_vgrad(nvg, dtrack.x + 1.0f, dtrack.y + 1.0f, dtrack.w - 2.0f, dtrack.h - 2.0f,
-              dhov ? ins_col(28, 28, 30, 255) : ins_col(24, 24, 24, 255),
-              dhov ? ins_col(18, 18, 20, 255) : ins_col(16, 16, 16, 255), 0.0f);
+              ins_pal::group_dark(), ins_pal::group_dark(), 0.0f);
     float dfw = ins_floorf((dtrack.w - 2.0f) * g_irc.dur_vis);
     if (dfw > 0.0f) {
         ins_accent_slider_bar(nvg, dtrack.x + 1.0f, dtrack.y + 1.0f, dfw, dtrack.h - 2.0f, dhov);
@@ -1489,7 +1487,7 @@ extern "C" void ins_draw_irc_page(GuiState *gui, void *window, float dt) {
     nvg_FontSize(nvg, 10.0f);
     nvg_FillColor(nvg, &vsh);
     draw_text(window, InsRect{dtrack.x + 1.0f, dtrack.y - 1.0f, dtrack.w, dtrack.h + 3.0f}, 1, 0, dbuf);
-    InsCol dtc = dhov ? ins_pal::text_active() : ins_pal::text();
+    InsCol dtc = dhov ? ins_pal::text_hover() : ins_pal::text();
     nvg_FillColor(nvg, &dtc);
     draw_text(window, InsRect{dtrack.x, dtrack.y - 2.0f, dtrack.w, dtrack.h + 3.0f}, 1, 0, dbuf);
     cy += 15.0f;
@@ -1573,7 +1571,7 @@ extern "C" void ins_irc_render_overlays(GuiState *gui, void *window, float scree
             }
             ins_checkbox_box(nvg, ir.x + 3.0f, ir.y + 2.5f, checked, ihov, accent);
             nvg_FontSize(nvg, 11.5f);
-            InsCol tc = checked ? ins_pal::text_active() : (ihov ? ins_col(226, 226, 232, 255) : ins_pal::text());
+            InsCol tc = checked ? ins_pal::text_active() : (ihov ? ins_pal::text_hover() : ins_pal::text());
             nvg_FillColor(nvg, &tc);
             draw_text(window, InsRect{ir.x + 22.0f, ir.y, ir.w - 24.0f, ir.h}, 0, checked ? 1 : 0, kSoundConds[i].label);
 
@@ -1718,7 +1716,7 @@ extern "C" void ins_irc_render_overlays(GuiState *gui, void *window, float scree
                 }
                 if (cands[c] == -1) {
                     nvg_FontSize(nvg, 12.0f);
-                    InsCol tc = ihov ? accent : ins_pal::text_active();
+                    InsCol tc = ihov ? ins_pal::text_hover() : ins_pal::text_active();
                     nvg_FillColor(nvg, &tc);
                     draw_text(window, InsRect{ir.x + 6.0f, ir.y, ir.w - 12.0f, ir.h}, 0, 1,
                               "@all  (everyone)");

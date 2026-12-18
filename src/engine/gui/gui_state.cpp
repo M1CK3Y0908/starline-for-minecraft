@@ -307,7 +307,7 @@ extern "C" void draw_tab_bar(GuiState *gui, WT3 *window, float dt) {
         if (active) {
             tc = ins_pal::text_active();
         } else if (hov) {
-            tc = ins_col(232, 232, 240, 255);
+            tc = ins_pal::text_hover();
         } else {
             tc = ins_pal::text_tab();
         }
@@ -480,7 +480,7 @@ static void draw_insomnia_config_page(GuiState *gui, GWin *window, void *mgr, vo
     float cscroll = g_ins.left_scroll_vis[6];
 
     // Subtle dark list well
-    ins_fill_rect(nvg, ix, list_top, iw, list_h, ins_col(10, 10, 11, 255), 1.0f);
+    ins_fill_rect(nvg, ix, list_top, iw, list_h, ins_pal::group_dark(), 1.0f);
     ins_stroke_rect(nvg, ix, list_top, iw, list_h, ins_col(26, 26, 28, 255), 1.0f, 1.0f);
 
     GuiVec2 orig_mouse = gui->mouse_scene;
@@ -522,7 +522,7 @@ static void draw_insomnia_config_page(GuiState *gui, GWin *window, void *mgr, vo
             R16t kr = {row.x + row.w - kw - 6.0f, row.y, kw + 4.0f, row.h};
             bool khov = mouse_over_rect_r_local(gui, kr);
             InsCol kc = sel ? ins_sel_text_for(row_acc)
-                            : (capturing ? row_acc : (khov ? ins_pal::text_active() : (ent->key ? row_acc : ins_pal::text_dim())));
+                            : (capturing ? row_acc : (khov ? ins_pal::text_hover() : (ent->key ? row_acc : ins_pal::text_dim())));
             nvg_FillColor(nvg, (V4t *)&kc);
             draw_text((WT3 *)window, kr, 2, 0, (void *)kb);
             if (clicked_inside_r_frame_local(gui, kr)) {
@@ -532,7 +532,7 @@ static void draw_insomnia_config_page(GuiState *gui, GWin *window, void *mgr, vo
         }
 
         nvg_FontSize(nvg, 12.5f);
-        InsCol tc = sel ? ins_sel_text_for(row_acc) : (hov ? ins_pal::text_active() : ins_pal::text());
+        InsCol tc = sel ? ins_sel_text_for(row_acc) : (hov ? ins_pal::text_hover() : ins_pal::text());
         nvg_FillColor(nvg, (V4t *)&tc);
         R16t nr = {row.x + 5.0f, row.y, ins_maxf(10.0f, name_max_w), row.h};
         if (ent) draw_text_sized(window, nr, 0, 0, ent->name, ent->end);

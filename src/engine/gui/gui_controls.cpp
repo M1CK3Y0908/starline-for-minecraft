@@ -120,8 +120,7 @@ extern "C" bool draw_range_slider_row(GuiState *gui, GW14 *window, const char *l
 
     ins_fill_rect(nvg, track.x, track.y, track.w, track.h, ins_pal::frame_border(), 1.0f);
     ins_vgrad(nvg, track.x + 1.0f, track.y + 1.0f, track.w - 2.0f, track.h - 2.0f,
-              hov ? ins_col(28, 28, 30, 255) : ins_col(24, 24, 24, 255),
-              hov ? ins_col(18, 18, 20, 255) : ins_col(16, 16, 16, 255), 0.0f);
+              ins_pal::group_dark(), ins_pal::group_dark(), 0.0f);
 
     float ix0 = track.x + 1.0f;
     float iw = track.w - 2.0f;
@@ -162,7 +161,7 @@ extern "C" bool draw_range_slider_row(GuiState *gui, GW14 *window, const char *l
     InsCol sh = ins_col(0, 0, 0, 220);
     nvg_FillColor(nvg, (V4g *)&sh);
     draw_text(window, R16g{tr.x + 1.0f, tr.y + 1.0f, tr.w, tr.h}, 1, 0, text);
-    InsCol vc = (typing || hov) ? ins_pal::text_active() : ins_pal::text();
+    InsCol vc = typing ? ins_pal::text_active() : (hov ? ins_pal::text_hover() : ins_pal::text());
     nvg_FillColor(nvg, (V4g *)&vc);
     draw_text(window, tr, 1, 0, text);
     return changed;
@@ -236,7 +235,7 @@ extern "C" unsigned char draw_dropdown_row(GuiState *gui, GW14 *window, const ch
         // Subtle small down/up chevron on right side
         float cx = box.x + box.w - 9.0f;
         float cy = box.y + box.h * 0.5f;
-        InsCol ac = hov ? ins_pal::text_active() : ins_pal::text_dim();
+        InsCol ac = hov ? ins_pal::text_hover() : ins_pal::text_dim();
         nvg_StrokeColor(nvg, (V4g *)&ac);
         nvg_StrokeWidth(nvg, 1.2f);
         nvg_BeginPath(nvg);
@@ -256,8 +255,8 @@ extern "C" unsigned char draw_dropdown_row(GuiState *gui, GW14 *window, const ch
     if ((unsigned)s >= n) s = 0;
 
     nvg_FontSize(nvg, 12.5f);
-    InsCol tc = (opt && s == 0) ? (hov ? ins_pal::text() : ins_pal::text_dim())
-                                : (hov ? ins_pal::text_active() : ins_pal::text());
+    InsCol tc = (opt && s == 0) ? (hov ? ins_pal::text_hover() : ins_pal::text_dim())
+                                : (hov ? ins_pal::text_hover() : ins_pal::text());
     nvg_FillColor(nvg, (V4g *)&tc);
     draw_text(window, R16g{box.x + 7.0f, box.y, ins_maxf(10.0f, box.w - text_right_pad - 7.0f), box.h}, 0, 0, items[(unsigned)s]);
 

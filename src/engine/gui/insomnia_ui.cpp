@@ -517,11 +517,11 @@ extern "C" void ins_checkbox_box(void *nvg, float x, float y, bool checked, bool
 // Crisp 16x16 Insomnia gear button (8-tooth vector gear inside dark framed box).
 extern "C" void ins_gear_icon(void *nvg, float x, float y, bool selected, bool hovered, InsCol accent) {
     ins_fill_rect(nvg, x, y, 16.0f, 16.0f, ins_pal::frame_border(), 1.0f);
-    InsCol bg = selected ? ins_col(22, 22, 26, 255) : (hovered ? ins_col(24, 24, 26, 255) : ins_col(15, 15, 15, 255));
+    InsCol bg = selected ? ins_pal::group_dark() : (hovered ? ins_pal::group_dark() : ins_pal::group_dark());
     ins_fill_rect(nvg, x + 1.0f, y + 1.0f, 14.0f, 14.0f, bg, 0.0f);
 
     InsCol fg_acc = ins_accent_is_gradient() ? ins_accent_at(g_ins.active_gui, x + 8.0f, y + 8.0f) : accent;
-    InsCol fg = selected ? fg_acc : (hovered ? ins_pal::text_active() : ins_col(205, 205, 205, 255));
+    InsCol fg = selected ? fg_acc : (hovered ? ins_pal::text_hover() : ins_pal::text());
     float cx = x + 8.0f, cy = y + 8.0f;
 
     // 8 teeth precomputed cos/sin at 45-degree intervals (zero CRT trig calls)
@@ -644,7 +644,7 @@ extern "C" bool ins_button(GuiState *gui, void *window, const char *label, InsRe
     ins_frame(nvg, r.x, r.y, r.w, r.h, hov);
     nvg_FontSize(nvg, 13.0f);
     InsCol tc = danger ? (hov ? ins_pal::danger_hov() : ins_pal::danger())
-                       : (hov ? ins_pal::text_active() : ins_pal::text());
+                       : (hov ? ins_pal::text_hover() : ins_pal::text());
     nvg_FillColor(nvg, &tc);
     draw_text(window, r, 1, 0, label);
     return clicked;
@@ -703,7 +703,7 @@ extern "C" void ins_render_floating_overlays(GuiState *gui, void *window, float 
             }
             InsCol sel_acc = ins_accent_at(gui, ir.x + ir.w * 0.5f, ir.y + ir.h * 0.5f);
             InsCol tc = sel ? ins_sel_text_for(sel_acc)
-                            : (hov ? ins_pal::text_active()
+                            : (hov ? ins_pal::text_hover()
                                    : ((g_ins.combo_opt && i == 0) ? ins_pal::text_dim() : ins_pal::text()));
             nvg_FillColor(nvg, &tc);
             InsRect tr = {ir.x + 4.0f, ir.y, ir.w - 8.0f, ir.h};

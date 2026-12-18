@@ -51,12 +51,12 @@ extern "C" unsigned char draw_color_swatch_row(GuiState *gui, GW15 *window, cons
     bool sw_hov = mouse_over_rect_r(gui, sw);
 
     nvg_FontSize(nvg, 12.5f);
-    InsCol tc = row_hov ? ins_pal::text_active() : ins_pal::text();
+    InsCol tc = row_hov ? ins_pal::text_hover() : ins_pal::text();
     nvg_FillColor(nvg, (V15 *)&tc);
     draw_text(window, R15{r.x, r.y, ins_maxf(10.0f, r.w - 26.0f), r.h}, 0, 0, label);
 
     InsCol base = {ins_clampf(col->r, 0.0f, 1.0f), ins_clampf(col->g, 0.0f, 1.0f), ins_clampf(col->b, 0.0f, 1.0f), 1.0f};
-    InsCol edge = sw_hov ? ins_pal::text_active() : ins_scale_col(base, 0.78f);
+    InsCol edge = sw_hov ? ins_pal::text_hover() : ins_scale_col(base, 0.78f);
     ins_fill_rect(nvg, sw.x, sw.y, sw.w, sw.h, edge, 2.0f);
     ins_vgrad(nvg, sw.x + 1.0f, sw.y + 1.0f, sw.w - 2.0f, sw.h - 2.0f, base, ins_scale_col(base, 0.94f), 1.5f);
 
@@ -144,7 +144,7 @@ extern "C" bool draw_list_editor_row(GuiState *gui, GW15 *window, const char *la
             unsigned long long len = libc_strlen(name);
             if (len >= 0x18) len = 0x18;
             nvg_FontSize(nvg, 12.0f);
-            InsCol nc = rhov ? ins_pal::text_active() : ins_pal::text();
+            InsCol nc = rhov ? ins_pal::text_hover() : ins_pal::text();
             nvg_FillColor(nvg, (V15 *)&nc);
             draw_text_sized(window, R15{tx, row.y, ins_maxf(10.0f, row.w - (tx - row.x) - row_h - 2.0f), row.h}, 0, 0, name, name + len);
 
@@ -179,7 +179,7 @@ extern "C" bool draw_list_editor_row(GuiState *gui, GW15 *window, const char *la
               ahov ? ins_pal::frame_top_hov() : ins_pal::frame_top(),
               ahov ? ins_pal::frame_bot_hov() : ins_pal::frame_bottom(), 0.0f);
     nvg_FontSize(nvg, 12.0f);
-    InsCol ac = ahov ? ins_pal::text_active() : ins_pal::text_dim();
+    InsCol ac = ahov ? ins_pal::text_hover() : ins_pal::text_dim();
     nvg_FillColor(nvg, (V15 *)&ac);
     draw_text(window, add, 1, 0, str_click_to_add);
     if (clicked_inside_r_frame(gui, add)) {

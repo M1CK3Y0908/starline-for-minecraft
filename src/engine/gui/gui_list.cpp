@@ -258,7 +258,7 @@ static InsCol list_col_rank(const char *rank) {
 
 static void list_draw_stat_card(void *window, void *nvg, float x, float y, float w, float h,
                                 const char *label, const char *value, InsCol val_col) {
-    ins_fill_rect(nvg, x, y, w, h, ins_col(11, 11, 13, 255), 2.0f);
+    ins_fill_rect(nvg, x, y, w, h, ins_pal::group_dark(), 2.0f);
     ins_stroke_rect(nvg, x, y, w, h, ins_col(28, 28, 32, 255), 1.0f, 2.0f);
 
     nvg_FontSize(nvg, 10.5f);
@@ -390,7 +390,7 @@ extern "C" void ins_draw_list_page(GuiState *gui, void *window_ptr, float dt) {
     g_list.scroll = ins_clampf(g_list.scroll, 0.0f, g_list.scroll_max);
     g_list.scroll_vis = ins_ease_dt(g_list.scroll_vis, g_list.scroll, dt, 16.0f);
 
-    ins_fill_rect(nvg, ix, list_top, iw, list_h, ins_col(10, 10, 11, 255), 1.0f);
+    ins_fill_rect(nvg, ix, list_top, iw, list_h, ins_pal::group_dark(), 1.0f);
     ins_stroke_rect(nvg, ix, list_top, iw, list_h, ins_col(26, 26, 28, 255), 1.0f, 1.0f);
 
     nvg_Save(nvg);
@@ -465,7 +465,7 @@ extern "C" void ins_draw_list_page(GuiState *gui, void *window_ptr, float dt) {
 
             nvg_FontSize(nvg, 12.0f);
             set_draw_color(window, 0);
-            InsCol nc = sel ? ins_sel_text_for(row_acc) : (hov ? ins_pal::text_active() : ins_pal::text());
+            InsCol nc = sel ? ins_sel_text_for(row_acc) : (hov ? ins_pal::text_hover() : ins_pal::text());
             nvg_FillColor(nvg, &nc);
             draw_text(window, InsRect{rr.x + 14.0f, rr.y, ins_maxf(20.0f, rr.w - 18.0f - tag_w), rr.h}, 0, 0, pl.name);
         }
@@ -652,7 +652,7 @@ extern "C" void ins_draw_list_page(GuiState *gui, void *window_ptr, float dt) {
         }
         nvg_FontSize(nvg, 11.5f);
         set_draw_color(window, act ? 1 : 0);
-        InsCol tc = act ? ins_pal::text_active() : (hov ? ins_pal::text() : ins_pal::text_dim());
+        InsCol tc = act ? ins_pal::text_active() : (hov ? ins_pal::text_hover() : ins_pal::text_dim());
         nvg_FillColor(nvg, &tc);
         draw_text(window, tr, 1, act ? 1 : 0, modes[m]);
         set_draw_color(window, 0);

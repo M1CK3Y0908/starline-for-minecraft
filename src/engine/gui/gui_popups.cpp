@@ -398,7 +398,7 @@ static void draw_insomnia_color_picker(GuiState *gui, GW16 *window) {
         }
     } else {
         libc_snprintf(color_hex_string_buffer, 12, "#%02X%02X%02XFF", c8[0], c8[1], c8[2]);
-        InsCol hc = hex_hov ? ins_pal::text_active() : ins_pal::text();
+        InsCol hc = hex_hov ? ins_pal::text_hover() : ins_pal::text();
         nvg_FillColor(nvg, (V4b *)&hc);
         draw_text(window, hex_txt, 0, 0, color_hex_string_buffer);
     }
@@ -412,7 +412,7 @@ static void draw_insomnia_color_picker(GuiState *gui, GW16 *window) {
         R16d cell = {rx, ry, 14.0f, 14.0f};
         bool chov = mouse_over_rect_r(gui, cell);
         Col3b *e = &recent_colors_ring[idx];
-        ins_fill_rect(nvg, cell.x, cell.y, cell.w, cell.h, chov ? ins_pal::text_active() : ins_pal::frame_border(), 1.0f);
+        ins_fill_rect(nvg, cell.x, cell.y, cell.w, cell.h, chov ? ins_pal::text_hover() : ins_pal::frame_border(), 1.0f);
         ins_fill_rect(nvg, cell.x + 1.0f, cell.y + 1.0f, cell.w - 2.0f, cell.h - 2.0f, InsCol{e->r, e->g, e->b, 1.0f}, 0.0f);
         if (point_in_rect_local(gui, cell)) {
             *(Col3b *)&gui->popup_rgb = *e;
@@ -526,7 +526,7 @@ extern "C" void close_popup_animated(GuiState *gui, GW16 *window) {
 
         bool chov = mouse_over_rect_r(gui, b_cancel);
         ins_frame(nvg, b_cancel.x, b_cancel.y, b_cancel.w, b_cancel.h, chov);
-        InsCol ctc = chov ? ins_pal::text_active() : ins_pal::text();
+        InsCol ctc = chov ? ins_pal::text_hover() : ins_pal::text();
         nvg_FillColor(nvg, (V4b *)&ctc);
         draw_text(window, b_cancel, 1, 0, (void *)"cancel");
         if (point_in_rect_local(gui, b_cancel)) res = 1;
@@ -664,7 +664,7 @@ extern "C" bool draw_icon_button(GuiState *gui, GW16 *window, const char *text, 
     bool hov = selectable && mouse_over_rect_r(gui, *rect);
     bool clicked = selectable ? (point_in_rect_local(gui, *rect) != 0) : false;
     ins_frame(nvg, rect->x, rect->y, rect->w, rect->h, hov);
-    InsCol fg = selectable ? (hov ? ins_pal::text_active() : ins_pal::text()) : ins_pal::text_dim();
+    InsCol fg = selectable ? (hov ? ins_pal::text_hover() : ins_pal::text()) : ins_pal::text_dim();
     nvg_FillColor(nvg, (V4b *)&fg);
     nvg_FontSize(nvg, 12.5f);
     draw_text(window, *rect, 1, 0, (void *)text);

@@ -277,9 +277,9 @@ static void migrate_legacy_orange(float *r, float *g, float *b) {
     float dg = *g - 0.365f;
     float db = *b - 0.071f;
     if (dr > -0.01f && dr < 0.01f && dg > -0.01f && dg < 0.01f && db > -0.01f && db < 0.01f) {
-        *r = 180.0f / 255.0f;
-        *g = 180.0f / 255.0f;
-        *b = 208.0f / 255.0f;
+        *r = 176.0f / 255.0f;
+        *g = 152.0f / 255.0f;
+        *b = 121.0f / 255.0f;
     }
 }
 

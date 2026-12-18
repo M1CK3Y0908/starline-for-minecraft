@@ -175,7 +175,7 @@ extern "C" void draw_module_description(GuiState *gui, WT2 *window, void *cbArg,
         if (*hold) {
             ins_accent_fill_rect(nvg, hb.x + 1.0f, hb.y + hb.h - 2.0f, hb.w - 2.0f, 1.0f, 0.0f, 1.0f, 1.0f);
         }
-        InsCol htc = *hold ? accent : (hhov ? ins_pal::text_active() : ins_pal::text_dim());
+        InsCol htc = *hold ? accent : (hhov ? ins_pal::text_hover() : ins_pal::text_dim());
         nvg_FillColor(nvg, (V4 *)&htc);
         draw_text(window, hb, 1, 0, (void *)"hold");
         if (clicked_inside_r_frame(gui, hb)) *hold ^= 1;
@@ -187,7 +187,7 @@ extern "C" void draw_module_description(GuiState *gui, WT2 *window, void *cbArg,
     R16c btn = {right_edge - kb_w, r->y + 1.0f, kb_w, r->h - 2.0f};
     bool bhov = mouse_over_rect_r(gui, &btn);
     ins_frame(nvg, btn.x, btn.y, btn.w, btn.h, bhov);
-    InsCol btc = capturing ? accent : (bhov ? ins_pal::text_active() : (key ? accent : ins_pal::text_dim()));
+    InsCol btc = capturing ? accent : (bhov ? ins_pal::text_hover() : (key ? accent : ins_pal::text_dim()));
     nvg_FillColor(nvg, (V4 *)&btc);
     draw_text(window, btn, 1, 0, (void *)kb_text);
     if (clicked_inside_r_frame(gui, btn)) begin_drag(gui, cbArg, target);
@@ -215,7 +215,7 @@ extern "C" bool draw_toggle_row(GuiState *gui, WT2 *window, const char *label, A
     ins_checkbox_box_anim(nvg, r.x + r.w - 14.0f, by, anim_pos, hov, ins_accent(gui));
 
     nvg_FontSize(nvg, 12.5f);
-    InsCol tc = on ? ins_pal::text_active() : (hov ? ins_col(230, 230, 238, 255) : ins_pal::text());
+    InsCol tc = on ? ins_pal::text_active() : (hov ? ins_pal::text_hover() : ins_pal::text());
     nvg_FillColor(nvg, (V4 *)&tc);
     R16c lr = {r.x, r.y, ins_maxf(10.0f, r.w - 20.0f), r.h};
     draw_text(window, lr, 0, on ? 1 : 0, (void *)label);
@@ -256,7 +256,7 @@ extern "C" unsigned char draw_slider_row(GuiState *gui, WT2 *window, const char 
     nvg_FillColor(nvg, (V4 *)&lc);
     draw_text(window, R16c{r.x, r.y, ins_maxf(10.0f, r.w * 0.60f), 15.0f}, 0, 0, (void *)label);
     nvg_FontSize(nvg, 12.0f);
-    InsCol vc = (typing || hov) ? ins_pal::text_active() : ins_pal::text_dim();
+    InsCol vc = typing ? ins_pal::text_active() : (hov ? ins_pal::text_hover() : ins_pal::text_dim());
     nvg_FillColor(nvg, (V4 *)&vc);
     draw_text(window, R16c{r.x + r.w * 0.45f, r.y, r.w * 0.55f, 15.0f}, 2, 0, (void *)text);
 
@@ -273,11 +273,11 @@ extern "C" unsigned char draw_slider_row(GuiState *gui, WT2 *window, const char 
     float fill_w = ins_floorf(track.w * pos);
     if (fill_w > 0.0f) {
         ins_fill_rect(nvg, track.x, track.y, fill_w, track.h,
-                      hov ? ins_pal::text_active() : ins_pal::default_accent(), 1.0f);
+                      hov ? ins_pal::text_hover() : ins_pal::default_accent(), 1.0f);
     }
     float kx = track.x + track.w * pos;
     ins_fill_rect(nvg, kx - 4.0f, track.y - 2.5f, 8.0f, 8.0f,
-                  hov ? ins_pal::text_active() : ins_col(214, 214, 222, 255), 4.0f);
+                  hov ? ins_pal::text_hover() : ins_col(214, 214, 222, 255), 4.0f);
 
     return draw_slider_track(gui, track, hit, lo, hi, step, scale, active, val);
 }

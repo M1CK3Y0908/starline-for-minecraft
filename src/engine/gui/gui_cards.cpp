@@ -190,7 +190,7 @@ extern "C" void draw_module_cards(GuiState *gui, WinA *window, Mgr2 *mgr, unsign
             g_ins.mod_sel_y_vis[cat] = ins_ease_dt(g_ins.mod_sel_y_vis[cat], target_sel_y, dt, 18.0f);
         }
         float sy = lbody_y + g_ins.mod_sel_y_vis[cat] - lscroll;
-        ins_fill_rect(nvg, lbody_x + 2.0f, sy + 1.0f, lbody_w - 8.0f, row_h - 2.0f, ins_col(22, 22, 26, 255), 2.0f);
+        ins_fill_rect(nvg, lbody_x + 2.0f, sy + 1.0f, lbody_w - 8.0f, row_h - 2.0f, ins_pal::group_dark(), 2.0f);
         ins_accent_fill_rect(nvg, lbody_x + 2.0f, sy + 3.0f, 2.0f, row_h - 6.0f, 1.0f, 1.0f, 1.0f);
     }
 
@@ -214,7 +214,7 @@ extern "C" void draw_module_cards(GuiState *gui, WinA *window, Mgr2 *mgr, unsign
         R16f row_r16 = {row_rect.x, row_rect.y, row_rect.w, row_rect.h};
         bool row_hov = mouse_over_rect_r(gui, &row_r16);
         if (!is_sel && row_hov) {
-            ins_fill_rect(nvg, row_rect.x, ry + 1.0f, row_rect.w, row_h - 2.0f, ins_col(19, 19, 22, 180), 2.0f);
+            ins_fill_rect(nvg, row_rect.x, ry + 1.0f, row_rect.w, row_h - 2.0f, ins_col(25, 25, 25, 255), 2.0f);
         }
 
         // Right-click anywhere on row selects module for right pane
@@ -264,11 +264,11 @@ extern "C" void draw_module_cards(GuiState *gui, WinA *window, Mgr2 *mgr, unsign
                 ins_fill_rect(nvg, hr.x, hr.y, hr.w, hr.h, InsCol{hacc.r, hacc.g, hacc.b, hhov ? 0.24f : 0.16f}, 2.0f);
                 ins_stroke_rect(nvg, hr.x, hr.y, hr.w, hr.h, InsCol{hacc.r, hacc.g, hacc.b, hhov ? 0.90f : 0.62f}, 1.0f, 2.0f);
             } else if (hhov) {
-                ins_fill_rect(nvg, hr.x, hr.y, hr.w, hr.h, ins_col(28, 28, 34, 220), 2.0f);
+                ins_fill_rect(nvg, hr.x, hr.y, hr.w, hr.h, ins_pal::group_dark(), 2.0f);
                 ins_stroke_rect(nvg, hr.x, hr.y, hr.w, hr.h, ins_col(52, 52, 62, 255), 1.0f, 2.0f);
             }
             nvg_FontSize(nvg, 10.5f);
-            InsCol hc = is_hidden ? hacc : (hhov ? ins_pal::text_active() : ins_pal::text_dim());
+            InsCol hc = is_hidden ? hacc : (hhov ? ins_pal::text_hover() : ins_pal::text_dim());
             nvg_FillColor(nvg, (V4f *)&hc);
             draw_text(window, R16f{hr.x, hr.y - 0.5f, hr.w, hr.h}, 1, is_hidden ? 1 : 0, "hide");
             if (clicked_inside_r_frame(gui, hr)) {
@@ -293,7 +293,7 @@ extern "C" void draw_module_cards(GuiState *gui, WinA *window, Mgr2 *mgr, unsign
         nvg_FontSize(nvg, 12.5f);
         InsCol nc = (can_toggle ? enabled : is_sel)
                         ? ins_pal::text_active()
-                        : (thov ? ins_col(230, 230, 238, 255) : ins_pal::text());
+                        : (thov ? ins_pal::text_hover() : ins_pal::text());
         nvg_FillColor(nvg, (V4f *)&nc);
         R16f nr = {bx, ry, ins_maxf(10.0f, right_cursor - bx), row_h};
         draw_text(window, nr, 0, (can_toggle && enabled) ? 1 : 0, mod->name);
