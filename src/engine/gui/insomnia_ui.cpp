@@ -464,14 +464,15 @@ extern "C" void ins_frame(void *nvg, float x, float y, float w, float h, bool ho
               hovered ? ins_pal::frame_bot_hov() : ins_pal::frame_bottom(), 0.0f);
 }
 
-// Flat card: 1px hairline border, dim left-aligned section title, hairline separator.
+// Flat card: 1px hairline border, #151515 title bar with #A7A7A7 text, hairline separator.
 extern "C" void ins_groupbox_frame(void *window, const char *title, float x, float y, float w, float h) {
     void *nvg = ((GWinLite *)window)->ig;
     ins_fill_rect(nvg, x, y, w, h, ins_pal::group_dark(), 5.0f);
+    ins_fill_rect(nvg, x + 1.0f, y + 1.0f, w - 2.0f, 24.0f, ins_col(21, 21, 21, 255), 4.0f);
     ins_stroke_rect(nvg, x, y, w, h, ins_pal::group_light(), 1.0f, 5.0f);
     ins_fill_rect(nvg, x + 1.0f, y + 25.0f, w - 2.0f, 1.0f, ins_col(28, 28, 34, 255), 0.0f);
     nvg_FontSize(nvg, 11.5f);
-    InsCol tc = ins_pal::text_dim();
+    InsCol tc = ins_col(167, 167, 167, 255);
     nvg_FillColor(nvg, &tc);
     InsRect tr = {x + 10.0f, y, w - 20.0f, 26.0f};
     draw_text(window, tr, 0, 0, title ? title : "");
