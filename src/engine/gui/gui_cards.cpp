@@ -270,7 +270,7 @@ extern "C" void draw_module_cards(GuiState *gui, WinA *window, Mgr2 *mgr, unsign
             nvg_FontSize(nvg, 12.5f);
             InsCol hc = is_hidden ? hacc : (hhov ? ins_pal::text_hover() : ins_pal::text_dim());
             nvg_FillColor(nvg, (V4f *)&hc);
-            draw_text(window, R16f{hr.x, hr.y - 0.5f, hr.w, hr.h}, 1, is_hidden ? 1 : 0, "hide");
+            draw_text(window, R16f{hr.x, hr.y - 0.5f, hr.w, hr.h}, 1, 0, "hide");
             if (clicked_inside_r_frame(gui, hr)) {
                 mod->flags ^= 0x20u;
                 set_profile_dirty(1);
@@ -296,7 +296,7 @@ extern "C" void draw_module_cards(GuiState *gui, WinA *window, Mgr2 *mgr, unsign
                         : (thov ? ins_pal::text_hover() : ins_pal::text());
         nvg_FillColor(nvg, (V4f *)&nc);
         R16f nr = {bx, ry, ins_maxf(10.0f, right_cursor - bx), row_h};
-        draw_text(window, nr, 0, (can_toggle && enabled) ? 1 : 0, mod->name);
+        draw_text(window, nr, 0, 0, mod->name);
 
         ins_checkbox_box_anim(nvg, toggle_x, by, manim[0], thov, accent);
 

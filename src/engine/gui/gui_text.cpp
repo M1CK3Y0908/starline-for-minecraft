@@ -30,7 +30,7 @@ extern "C" float draw_section_label(const void *src, void **window, void *other_
     nvg_FillColor(nvg, (V4 *)&c);
     nvg_FontSize(nvg, 14.0f);
     R16c tr = {r.x, r.y + 1.0f, r.w, 13.0f};
-    float end_x = draw_text(window, tr, 0, 1, other_object);
+    float end_x = draw_text(window, tr, 0, 0, other_object);
     if (ins_accent_is_gradient()) {
         ins_accent_fill_rect(nvg, r.x, r.y + 16.0f, r.w, 1.0f, 0.0f, 0.95f, 0.60f);
     } else {
@@ -218,7 +218,7 @@ extern "C" bool draw_toggle_row(GuiState *gui, WT2 *window, const char *label, A
     InsCol tc = on ? ins_pal::text_active() : (hov ? ins_pal::text_hover() : ins_pal::text());
     nvg_FillColor(nvg, (V4 *)&tc);
     R16c lr = {r.x, r.y, ins_maxf(10.0f, r.w - 20.0f), r.h};
-    draw_text(window, lr, 0, on ? 1 : 0, (void *)label);
+    draw_text(window, lr, 0, 0, (void *)label);
     return clicked;
 }
 

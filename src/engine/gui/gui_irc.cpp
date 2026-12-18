@@ -828,7 +828,7 @@ static bool irc_settings_checkbox(GuiState *gui, void *window, InsRect r, const 
     nvg_FontSize(nvg, 14.0f);
     InsCol tc = *val ? ins_pal::text_active() : (hov ? ins_pal::text_hover() : ins_pal::text());
     nvg_FillColor(nvg, &tc);
-    draw_text(window, InsRect{r.x + 20.0f, r.y, ins_maxf(10.0f, r.w - 20.0f), r.h}, 0, *val ? 1 : 0, label);
+    draw_text(window, InsRect{r.x + 20.0f, r.y, ins_maxf(10.0f, r.w - 20.0f), r.h}, 0, 0, label);
     return clicked;
 }
 
@@ -1259,7 +1259,7 @@ extern "C" void ins_draw_irc_page(GuiState *gui, void *window, float dt) {
     nvg_FontSize(nvg, 13.5f);
     InsCol sfc = can_send ? ins_sel_text_for(send_acc) : ins_pal::text_dim();
     nvg_FillColor(nvg, &sfc);
-    draw_text(window, send_r, 1, can_send ? 1 : 0, "send");
+    draw_text(window, send_r, 1, 0, "send");
     if (send_hov && irc_fresh_click(gui)) {
         gui->click_consumed = 1;
         irc_send_current_input();
@@ -1312,7 +1312,7 @@ extern "C" void ins_draw_irc_page(GuiState *gui, void *window, float dt) {
         nvg_FontSize(nvg, 13.5f);
         InsCol utc = uhov ? irc_name_col_hov(u.is_admin != 0) : irc_name_col(u.is_admin != 0);
         nvg_FillColor(nvg, &utc);
-        draw_text(window, InsRect{ur.x + 24.0f, ur.y, ins_maxf(10.0f, ur.w - 28.0f), ur.h}, 0, is_me ? 1 : 0, u.username);
+        draw_text(window, InsRect{ur.x + 24.0f, ur.y, ins_maxf(10.0f, ur.w - 28.0f), ur.h}, 0, 0, u.username);
 
         if (uhov && irc_fresh_click(gui)) {
             gui->click_consumed = 1;
@@ -1573,7 +1573,7 @@ extern "C" void ins_irc_render_overlays(GuiState *gui, void *window, float scree
             nvg_FontSize(nvg, 13.5f);
             InsCol tc = checked ? ins_pal::text_active() : (ihov ? ins_pal::text_hover() : ins_pal::text());
             nvg_FillColor(nvg, &tc);
-            draw_text(window, InsRect{ir.x + 22.0f, ir.y, ir.w - 24.0f, ir.h}, 0, checked ? 1 : 0, kSoundConds[i].label);
+            draw_text(window, InsRect{ir.x + 22.0f, ir.y, ir.w - 24.0f, ir.h}, 0, 0, kSoundConds[i].label);
 
             // Multi-select: clicking toggles this bit and keeps dropdown open!
             if (ihov && fresh_click && !g_irc.sound_dd_opened_this_frame) {
@@ -1621,7 +1621,7 @@ extern "C" void ins_irc_render_overlays(GuiState *gui, void *window, float scree
         nvg_FontSize(nvg, 13.0f);
         InsCol hc = ins_pal::text_group();
         nvg_FillColor(nvg, &hc);
-        draw_text(window, InsRect{px + 8.0f, py + 1.0f, pw - 16.0f, hdr_h - 1.0f}, 0, 1, "Google Noto Emoji");
+        draw_text(window, InsRect{px + 8.0f, py + 1.0f, pw - 16.0f, hdr_h - 1.0f}, 0, 0, "Google Noto Emoji");
 
         bool hov_panel = ins_pt_in(mx, my, panel);
         for (int i = 0; i < GOOGLE_EMOJI_COUNT; i++) {

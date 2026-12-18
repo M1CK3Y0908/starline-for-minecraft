@@ -2138,7 +2138,7 @@ static void pv_layer_pill(GuiState *gui, void *window, const char *label, InsRec
     nvg_FontSize(nvg, 12.5f);
     InsCol tc = (enabled || selected_pop) ? ins_pal::text_active() : (hov ? ins_pal::text_hover() : ins_pal::text_dim());
     nvg_FillColor(nvg, &tc);
-    draw_text(window, InsRect{r.x + 10.0f, r.y - 0.5f, r.w - 11.0f, r.h}, 1, selected_pop ? 1 : 0, label);
+    draw_text(window, InsRect{r.x + 10.0f, r.y - 0.5f, r.w - 11.0f, r.h}, 1, 0, label);
 }
 
 // =========================================================================
@@ -2198,7 +2198,7 @@ extern "C" void gui_preview_draw_embedded(GuiState *gui, void *window, void *mgr
     nvg_FontSize(nvg, 12.5f);
     InsCol ftc = flt_open ? ins_pal::text_active() : (flt_hov ? ins_pal::text_hover() : ins_pal::text_dim());
     nvg_FillColor(nvg, &ftc);
-    draw_text(window, InsRect{flt_r.x + 16.0f, flt_r.y - 0.5f, flt_r.w - 18.0f, flt_r.h}, 1, flt_open ? 1 : 0, "filter");
+    draw_text(window, InsRect{flt_r.x + 16.0f, flt_r.y - 0.5f, flt_r.w - 18.0f, flt_r.h}, 1, 0, "filter");
     if (flt_hov && gui->click_capture == 1 && gui->click_consumed == 0) {
         gui->click_consumed = 1;
         pv_open_popover(POP_ESP_FILTERS, flt_r.x + flt_r.w, flt_r.y + flt_r.h + 4.0f);
@@ -3005,7 +3005,7 @@ static bool pv_pop_seg(PopCtx &p, const char *label, unsigned *val, const char *
         nvg_FontSize(p.nvg, 12.5f);
         InsCol tc = sel ? ins_pal::text_active() : (hov ? ins_pal::text_hover() : ins_pal::text_dim());
         nvg_FillColor(p.nvg, &tc);
-        draw_text(p.window, InsRect{br.x, br.y - 0.5f, br.w, br.h}, 1, sel ? 1 : 0, items[i]);
+        draw_text(p.window, InsRect{br.x, br.y - 0.5f, br.w, br.h}, 1, 0, items[i]);
     }
     p.y += 22.0f;
     return changed;
@@ -3062,7 +3062,7 @@ static void pv_pop_toggle_pair(PopCtx &p, const char *l1, unsigned char *v1, con
         nvg_FontSize(p.nvg, 12.0f);
         InsCol tc = on ? ins_pal::text_active() : (hov ? ins_pal::text_hover() : ins_pal::text_dim());
         nvg_FillColor(p.nvg, &tc);
-        draw_text(p.window, InsRect{br.x, br.y - 0.5f, br.w, br.h}, 1, on ? 1 : 0, lbls[i]);
+        draw_text(p.window, InsRect{br.x, br.y - 0.5f, br.w, br.h}, 1, 0, lbls[i]);
     }
     p.y += 20.0f;
 }
@@ -3212,7 +3212,7 @@ extern "C" void gui_preview_render_overlay(GuiState *gui, void *window, float sc
     nvg_FontSize(nvg, 13.5f);
     InsCol tc = ins_pal::text_active();
     nvg_FillColor(nvg, &tc);
-    draw_text(window, InsRect{px + 10.0f, py + 6.0f, pw - 32.0f, 16.0f}, 0, 1, title);
+    draw_text(window, InsRect{px + 10.0f, py + 6.0f, pw - 32.0f, 16.0f}, 0, 0, title);
 
     InsRect xr = {px + pw - 22.0f, py + 6.0f, 16.0f, 16.0f};
     bool xhov = interactive && ins_pt_in(mx, my, xr);
@@ -3376,7 +3376,7 @@ extern "C" void gui_preview_render_overlay(GuiState *gui, void *window, float sc
                 nvg_FontSize(nvg, 9.5f);
                 InsCol btc = sel ? ins_pal::text_active() : (hov ? ins_pal::text_hover() : ins_pal::text_dim());
                 nvg_FillColor(nvg, &btc);
-                draw_text(window, InsRect{br.x, br.y - 0.5f, br.w, br.h}, 1, sel ? 1 : 0, lbl);
+                draw_text(window, InsRect{br.x, br.y - 0.5f, br.w, br.h}, 1, 0, lbl);
             }
             p.y += 20.0f;
         }

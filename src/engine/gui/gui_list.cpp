@@ -651,10 +651,10 @@ extern "C" void ins_draw_list_page(GuiState *gui, void *window_ptr, float dt) {
             g_list.mode_tab = m;
         }
         nvg_FontSize(nvg, 13.5f);
-        set_draw_color(window, act ? 1 : 0);
+        set_draw_color(window, 0);
         InsCol tc = act ? ins_pal::text_active() : (hov ? ins_pal::text_hover() : ins_pal::text_dim());
         nvg_FillColor(nvg, &tc);
-        draw_text(window, tr, 1, act ? 1 : 0, modes[m]);
+        draw_text(window, tr, 1, 0, modes[m]);
         set_draw_color(window, 0);
     }
     cy += 26.0f;

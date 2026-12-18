@@ -838,11 +838,11 @@ extern "C" void draw_gui_frame(GuiState *gui, GWin *window, void *mgr, void *pro
 
     // Header title area: 115x70 box at the top-left, brand text centred in it
     nvg_FontSize(nvg, 15.0f);
-    set_draw_color(window, 1);
+    set_draw_color(window, 0);
     const char *brand = "starline";
     InsCol c_title = ins_col(226, 226, 236, 255);
     nvg_FillColor(nvg, (V4t *)&c_title);
-    draw_text((WT3 *)window, R16t{g_ins.win_x, g_ins.win_y, INS_TITLE_W, INS_HEADER_H}, 1, 1, (void *)brand);
+    draw_text((WT3 *)window, R16t{g_ins.win_x, g_ins.win_y, INS_TITLE_W, INS_HEADER_H}, 1, 0, (void *)brand);
 
     // Header top-right tabs & full-width 1px separator line (adapts to multi-color gradient)
     draw_tab_bar(gui, (WT3 *)window, dt);
