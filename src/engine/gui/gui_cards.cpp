@@ -91,10 +91,10 @@ extern "C" void draw_module_cards(GuiState *gui, WinA *window, Mgr2 *mgr, unsign
     InsCol accent = ins_accent(gui);
 
     // Geometry inside the Insomnia outer window
-    const float pad_x = 14.0f;
-    const float col_gap = 10.0f;
-    const float top_y = g_ins.win_y + INS_HEADER_H;
-    const float bot_y = g_ins.win_y + g_ins.win_h - 14.0f;
+    const float pad_x = 5.0f;
+    const float col_gap = 5.0f;
+    const float top_y = g_ins.win_y + INS_HEADER_H + 5.0f;
+    const float bot_y = g_ins.win_y + g_ins.win_h - 5.0f;
     const float box_h = bot_y - top_y;
     const float inner_w = g_ins.win_w - pad_x * 2.0f - col_gap;
     const float left_w = ins_floorf(inner_w * 0.47f);

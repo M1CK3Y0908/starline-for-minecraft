@@ -873,10 +873,10 @@ extern "C" void ins_draw_irc_page(GuiState *gui, void *window, float dt) {
     const char *my_name = Starline_GetSessionUsername();
 
     // 2-column Insomnia layout: Left 65% = IRC Chat, Right 35% = Online Users + IRC Settings
-    const float pad_x = 14.0f;
-    const float col_gap = 10.0f;
-    const float top_y = g_ins.win_y + INS_HEADER_H;
-    const float bot_y = g_ins.win_y + g_ins.win_h - 14.0f;
+    const float pad_x = 5.0f;
+    const float col_gap = 5.0f;
+    const float top_y = g_ins.win_y + INS_HEADER_H + 5.0f;
+    const float bot_y = g_ins.win_y + g_ins.win_h - 5.0f;
     const float box_h = bot_y - top_y;
     const float inner_w = g_ins.win_w - pad_x * 2.0f - col_gap;
     const float right_w = ins_clampf(ins_floorf(inner_w * 0.345f), 166.0f, 214.0f);
@@ -906,7 +906,7 @@ extern "C" void ins_draw_irc_page(GuiState *gui, void *window, float dt) {
     // Consume mouse wheel for whichever IRC list is hovered
     float wheel = ins_consume_wheel();
     const float settings_box_h = 236.0f;
-    const float online_box_h = ins_maxf(68.0f, box_h - settings_box_h - 10.0f);
+    const float online_box_h = ins_maxf(68.0f, box_h - settings_box_h - 5.0f);
     InsRect online_list_rect = {rx + 4.0f, top_y + 28.0f, right_w - 8.0f, online_box_h - 32.0f};
     if (wheel != 0.0f) {
         if (ins_pt_in(mx, my, feed_rect)) {
@@ -1326,7 +1326,7 @@ extern "C" void ins_draw_irc_page(GuiState *gui, void *window, float dt) {
     // =========================================================================
     // RIGHT BOTTOM GROUPBOX: irc settings (sound toggle, multi-select trigger dropdown, volume, test)
     // =========================================================================
-    const float sy = top_y + online_box_h + 10.0f;
+    const float sy = top_y + online_box_h + 5.0f;
     ins_groupbox_frame(window, "irc settings", rx, sy, right_w, settings_box_h);
 
     float sx = rx + 10.0f;
