@@ -432,10 +432,10 @@ static void draw_insomnia_config_page(GuiState *gui, GWin *window, void *mgr, vo
         gui->profile_refresh_time = window->t;
     }
 
-    const float pad_x = 5.0f;
-    const float col_gap = 5.0f;
-    const float top_y = g_ins.win_y + INS_HEADER_H + 5.0f;
-    const float bot_y = g_ins.win_y + g_ins.win_h - 5.0f;
+    const float pad_x = 10.0f;
+    const float col_gap = 10.0f;
+    const float top_y = g_ins.win_y + INS_HEADER_H + 10.0f;
+    const float bot_y = g_ins.win_y + g_ins.win_h - 10.0f;
     const float box_h = bot_y - top_y;
     const float inner_w = g_ins.win_w - pad_x * 2.0f - col_gap;
     const float left_w = ins_floorf(inner_w * 0.47f);
@@ -462,7 +462,7 @@ static void draw_insomnia_config_page(GuiState *gui, GWin *window, void *mgr, vo
 
     float wheel = ins_consume_wheel();
     const float sys_h = 58.0f;
-    const float menu_box_h = ins_maxf(228.0f, box_h - sys_h - 5.0f);
+    const float menu_box_h = ins_maxf(228.0f, box_h - sys_h - 10.0f);
     InsRect list_box = {ix, list_top, iw, list_h};
     InsRect menu_box = {rx, top_y, right_w, menu_box_h};
     if (wheel != 0.0f) {
@@ -745,7 +745,7 @@ static void draw_insomnia_config_page(GuiState *gui, GWin *window, void *mgr, vo
     ins_scrollbar(nvg, rx + right_w - 5.0f, mbody_y + 2.0f, mbody_h - 4.0f, g_ins.right_scroll_vis[6], g_ins.right_scroll_max[6], mbody_h, accent);
 
     // Lower right GroupBox: system / unhook (matches Insomnia misc system card)
-    const float sys_y = top_y + menu_box_h + 5.0f;
+    const float sys_y = top_y + menu_box_h + 10.0f;
     if (sys_y + sys_h <= bot_y + 1.0f) {
         ins_groupbox_frame(window, "system", rx, sys_y, right_w, sys_h);
         if (ins_button(gui, window, "unhook", InsRect{rx + 12.0f, sys_y + 30.0f, right_w - 24.0f, 20.0f}, false)) {

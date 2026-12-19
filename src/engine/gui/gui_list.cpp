@@ -308,10 +308,10 @@ extern "C" void ins_draw_list_page(GuiState *gui, void *window_ptr, float dt) {
     // Clear focus if clicking outside input fields (handled via per-field click below)
     bool clicked_any_input = false;
 
-    const float pad_x = 5.0f;
-    const float col_gap = 5.0f;
-    const float top_y = g_ins.win_y + INS_HEADER_H + 5.0f;
-    const float bot_y = g_ins.win_y + g_ins.win_h - 5.0f;
+    const float pad_x = 10.0f;
+    const float col_gap = 10.0f;
+    const float top_y = g_ins.win_y + INS_HEADER_H + 10.0f;
+    const float bot_y = g_ins.win_y + g_ins.win_h - 10.0f;
     const float box_h = bot_y - top_y;
     const float inner_w = g_ins.win_w - pad_x * 2.0f - col_gap;
     const float left_w = ins_floorf(inner_w * 0.40f);
