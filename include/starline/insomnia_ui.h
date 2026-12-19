@@ -65,7 +65,7 @@ static inline bool ins_pt_in(float mx, float my, InsRect r) {
 // Flat monochrome palette: #191919 backgrounds, #585858 text, #797979 hover, #D8D8D8 active
 namespace ins_pal {
 static inline InsCol window_bg()       { return ins_col(25, 25, 25, 255); }
-static inline InsCol main_bg()         { return ins_col(13, 13, 13, 191); }   // #0d0d0d at 75%
+static inline InsCol main_bg()         { return ins_col(13, 13, 13, 128); }   // #0d0d0d at 50%
 static inline InsCol border_dark()     { return ins_col(7, 7, 9, 255); }
 static inline InsCol border_light()    { return ins_col(30, 30, 36, 255); }
 static inline InsCol group_dark()      { return ins_col(25, 25, 25, 255); }
